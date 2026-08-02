@@ -1,30 +1,30 @@
-# Node Schemas
+# 节点模式（Node Schemas）
 
-*Node type definitions, Zod schema pattern, and how to create nodes in the scene.*
+*节点类型定义、Zod 模式与场景中创建节点的方式。*
 
-Applies to: `packages/core/src/schema/**`.
+适用范围：`packages/core/src/schema/**`。
 
-All node types are defined as Zod schemas in `packages/core/src/schema/nodes/`. Each schema extends `BaseNode` and exports both the schema and its inferred TypeScript type.
+所有节点类型在 `packages/core/src/schema/nodes/` 定义为 Zod 模式，扩展 `BaseNode`，导出模式与推断的 TypeScript 类型。
 
-**Sources**: `packages/core/src/schema/base.ts`, `packages/core/src/schema/nodes/`
+**源码**：`packages/core/src/schema/base.ts`、`packages/core/src/schema/nodes/`
 
 ## BaseNode
 
-Every node shares these fields:
+共有字段：
 
 ```ts
 {
-  object: 'node'            // always literal 'node'
-  id: string                // typed ID e.g. "wall_abc123"
-  type: string              // node type discriminator e.g. "wall"
-  name?: string             // optional display name
-  parentId: string | null   // parent node ID; null = root
-  visible: boolean          // defaults to true
-  metadata: Record<string, unknown>  // arbitrary JSON, defaults to {}
+  object: 'node'
+  id: string
+  type: string
+  name?: string
+  parentId: string | null
+  visible: boolean
+  metadata: Record<string, unknown>
 }
 ```
 
-## Defining a New Node Type
+## 定义新节点类型
 
 ```ts
 // packages/core/src/schema/nodes/my-node.ts
@@ -32,72 +32,61 @@ import { z } from 'zod'
 import { BaseNode, objectId, nodeType } from '../base'
 
 export const MyNode = BaseNode.extend({
-  id: objectId('my-node'),      // generates IDs like "my-node_abc123"
-  type: nodeType('my-node'),    // sets literal type discriminator
-  // add node-specific fields:
+  id: objectId('my-node'),
+  type: nodeType('my-node'),
   width: z.number().default(1),
   label: z.string().optional(),
-}).describe('My node — one-line description of what it represents')
+}).describe('My node — 一行描述')
 
 export type MyNode = z.infer<typeof MyNode>
 export type MyNodeId = MyNode['id']
 ```
 
-Then add `MyNode` to the `AnyNode` union in `packages/core/src/schema/types.ts`.
+将 `MyNode` 加入 `packages/core/src/schema/types.ts` 中的 `AnyNode` 联合类型。
 
-## Creating Nodes in Tools
+## 在工具中创建节点
 
-Always use `.parse()` to validate and generate a proper typed ID. Never construct a plain object manually.
+始终用 `.parse()` 校验并生成类型化 ID，勿手动拼对象。
 
 ```ts
-import { WallNode } from '@pascal-app/core'
-import { useScene } from '@pascal-app/core'
-
-// 1. Parse validates and fills defaults (including auto-generated id)
 const wall = WallNode.parse({ name: 'Wall 1', start: [0, 0], end: [5, 0] })
-
-// 2. createNode(node, parentId?) inserts it into the scene
-const { createNode } = useScene.getState()
-createNode(wall, levelId)
+useScene.getState().createNode(wall, levelId)
 ```
 
-For batch creation:
+批量：
 
 ```ts
-const { createNodes } = useScene.getState()
-createNodes([
+useScene.getState().createNodes([
   { node: WallNode.parse({ start: [0, 0], end: [5, 0] }), parentId: levelId },
-  { node: WallNode.parse({ start: [5, 0], end: [5, 4] }), parentId: levelId },
 ])
 ```
 
-## Updating Nodes
+## 更新节点
 
 ```ts
-const { updateNode } = useScene.getState()
-updateNode(wall.id, { height: 2.8 })   // partial update, merges with existing
+useScene.getState().updateNode(wall.id, { height: 2.8 })
 ```
 
-## Schema Evolution & Backward Compatibility
+## 模式演进与向后兼容
 
-Saved scenes are persisted JSON parsed back through `AnyNode` at load (`SceneState.setScene` → `migrateNodes` → `markDirty`, in `packages/core/src/store/use-scene.ts`). Any change to an existing node's properties must keep older saved scenes loadable — a scene written months ago must still parse and render.
+保存的场景为 JSON，加载时经 `AnyNode` 解析（`SceneState.setScene` → `migrateNodes` → `markDirty`）。修改已有节点属性须保持旧场景可加载。
 
-- **Adding a field** → give it a Zod `.default(...)` (or `.optional()`). `AnyNode.parse` then fills it for legacy nodes that lack it. A required field with no default makes every pre-existing scene fail validation.
-- **Renaming, removing, or retyping a field** → a `.default()` is not enough; it silently drops the old value. Add an entry to `migrateNodes` (`use-scene.ts`) that reads the legacy shape and rewrites it to the new one *before* parse. This is also where structural changes go (splitting one material into interior/exterior, deriving `pitch` from a legacy `roofHeight`, seeding `children: []` on a new host kind).
-- **Bumping `schemaVersion`** on the `NodeDefinition` records that a kind's shape changed. The per-kind `def.migrate` map is reserved for future use; today all load-time migration is centralised in `migrateNodes`.
+- **新增字段** → Zod `.default(...)` 或 `.optional()`。
+- **重命名/删除/改类型** → 在 `migrateNodes`（`use-scene.ts`）中迁移旧形状。
+- **提升 `schemaVersion`** 记录类型形状变更。
 
-When in doubt, load an old scene (or a fixture) after the change and confirm it still parses and renders.
+改动后加载旧场景或 fixture 验证仍可解析渲染。
 
-## Real Examples
+## 示例
 
-- **Simple geometry node**: `packages/core/src/schema/nodes/wall.ts` — `start`, `end`, `thickness`, `height`
-- **Polygon node**: `packages/core/src/schema/nodes/slab.ts` — `polygon: [number, number][]`, `holes`
-- **Positioned node**: `packages/core/src/schema/nodes/item.ts` — `position`, `rotation`, `scale`, `asset`
+- 简单几何：`packages/core/src/schema/nodes/wall.ts`
+- 多边形：`packages/core/src/schema/nodes/slab.ts`
+- 定位节点：`packages/core/src/schema/nodes/item.ts`
 
-## Rules
+## 规则
 
-- **Always use `.parse()`** — it generates the correct ID prefix and fills defaults. `WallNode.parse({...})` not `{ type: 'wall', id: '...' }`.
-- **Never hardcode IDs.** Let `objectId('type')` generate them.
-- **Add new node types to `AnyNode`** in `types.ts` or they won't be accepted by the store.
-- **Keep schemas in `packages/core`**, not in the viewer or editor — the schema is shared by all packages.
-- **Never break old scenes.** New fields get a `.default()`; renames/removals/retypes get a `migrateNodes` entry. See *Schema Evolution & Backward Compatibility* above.
+- **始终 `.parse()`** — 生成正确 ID 前缀与默认值。
+- **禁止硬编码 ID。**
+- **新类型加入 `AnyNode`。**
+- **模式留在 `packages/core`。**
+- **勿破坏旧场景。** 见上文「模式演进」。

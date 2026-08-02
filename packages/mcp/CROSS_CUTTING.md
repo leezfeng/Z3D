@@ -1,3 +1,7 @@
+# 跨包变更说明（影响 `@pascal-app/mcp` 之外的部分）
+
+> **中文摘要**：为让 MCP 在 Node 中运行，在 `@pascal-app/core` 增加了不拉取 Three.js 的子路径导出（`./schema`、`./store` 等）。对现有浏览器/查看器消费者无破坏性影响。下文为完整英文技术记录。
+
 # Cross-cutting changes touching packages outside `@pascal-app/mcp`
 
 Integrator review required. Each entry documents:

@@ -1,86 +1,81 @@
-# Viewer Isolation
+# 查看器隔离（Viewer Isolation）
 
-*Viewer must be editor-agnostic — controlled from outside via props and children.*
+*查看器须与编辑器无关 — 通过 props 与 children 从外部控制。*
 
-Applies to: `packages/viewer/**`.
+适用范围：`packages/viewer/**`。
 
-`@pascal-app/viewer` is a standalone 3D canvas library. It must never know about editor-specific features, UI state, or tools. This keeps it usable in the read-only `/viewer/[id]` route and in any future embedding context.
+`@pascal-app/viewer` 为独立 3D 画布库。不得感知编辑器专用功能、UI 状态或工具。保证只读 `/viewer/[id]` 路由与未来嵌入场景可用。
 
-## The Rule
+## 原则
 
-> The viewer is controlled from outside. It exposes control points (props, callbacks, children). It never reaches into `apps/editor`.
+> 查看器从外部控制。暴露控制点（props、回调、children）。不得访问 `apps/editor`。
 
-## Forbidden in `packages/viewer`
+## `packages/viewer` 中禁止
 
 ```ts
-// ❌ Never import from the editor app
+// ❌ 禁止从编辑器应用导入
 import { useEditor } from '@/store/use-editor'
 import { ToolManager } from '@/components/tools/tool-manager'
 
-// ❌ Never reference editor-specific concepts
+// ❌ 禁止引用编辑器专用概念
 if (isEditorMode) { … }
 ```
 
-## Correct Pattern — Pass Control from Outside
+## 正确模式 — 从外部传入控制
 
-The editor mounts the viewer and passes what it needs:
+编辑器挂载 Viewer 并传入所需内容：
 
 ```tsx
 // apps/editor/components/editor-canvas.tsx  ✅
 import { Viewer } from '@pascal-app/viewer'
 import { ToolManager } from '../tools/tool-manager'
-import { useEditor } from '../../store/use-editor'
 
 export function EditorCanvas() {
-  const { selection } = useViewer()
-
   return (
     <Viewer
       theme="light"
       onSelect={(id) => useViewer.getState().setSelection(id)}
       onExport={handleExport}
     >
-      {/* Editor injects tools as children — viewer renders them inside the canvas */}
       <ToolManager />
     </Viewer>
   )
 }
 ```
 
-The viewer accepts `children` and renders them inside the R3F canvas. This is the extension point for tools, overlays, and editor-specific systems.
+Viewer 接受 `children` 并在 R3F 画布内渲染 — 工具、叠加层与编辑器系统的扩展点。
 
-## Viewer's Own State (`useViewer`)
+## 查看器自有状态（`useViewer`）
 
-The viewer store contains **only presentation state**:
+仅包含**展示状态**：
 
-- `selection` — which nodes are highlighted
-- `cameraMode` — perspective / orthographic
-- `levelMode` — stacked / exploded / solo / manual
+- `selection` — 高亮节点
+- `cameraMode` — 透视 / 正交
+- `levelMode` — 堆叠 / 展开 / 单层 / 手动
 - `wallMode` — up / cutaway / down
 - `theme` — light / dark
-- Display toggles: `showScans`, `showGuides`, `showGrid`
+- 显示开关：`showScans`、`showGuides`、`showGrid`
 
-If a piece of state is only meaningful inside the editor (e.g. active tool, phase, edit mode) — it belongs in `useEditor`, not `useViewer`.
+仅编辑器有意义的状态（当前工具、阶段、编辑模式）属于 `useEditor`，非 `useViewer`。
 
-## Nested Viewer for Editor-Specific Features
+## 编辑器功能作为子节点注入
 
-When an editor feature needs to live "inside" the canvas but must not pollute the viewer package, inject it as a child:
+编辑器功能须在画布内但不污染 viewer 包时，作为 child 注入：
 
 ```tsx
-// ✅ Editor-specific overlay injected as child
 <Viewer>
-  <SelectionBoxOverlay />   {/* editor only */}
-  <SnapIndicator />         {/* editor only */}
-  <ToolManager />           {/* editor only */}
+  <SelectionBoxOverlay />
+  <SnapIndicator />
+  <ToolManager />
 </Viewer>
 ```
 
-This pattern lets the viewer stay ignorant of these components while they still have access to the R3F context.
+Viewer 无需知晓这些组件，它们仍可访问 R3F 上下文。
 
-## Checklist Before Adding Code to `packages/viewer`
+## 向 `packages/viewer` 加代码前的检查
 
-- [ ] Does this feature make sense in the read-only viewer route?
-- [ ] Does it reference `useEditor`, tool state, or phase/mode?
-- [ ] Could it be passed in as a prop or child instead?
+- [ ] 只读查看器路由是否有意义？
+- [ ] 是否引用 `useEditor`、工具状态或 phase/mode？
+- [ ] 能否改为 prop 或 child 传入？
 
-If any answer is "editor-specific", keep it in `apps/editor` and inject it via children or props.
+任一为「编辑器专用」则保留在 `apps/editor`，通过 children 或 props 注入。

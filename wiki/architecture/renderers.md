@@ -1,38 +1,38 @@
-# Renderers
+# 渲染器（Renderers）
 
-*Node renderer pattern in `packages/viewer`.*
+*`packages/viewer` 中的节点渲染器模式。*
 
-Applies to: `packages/viewer/**`.
+适用范围：`packages/viewer/**`。
 
-Renderers live in `packages/viewer/src/components/renderers/`. Each renderer is responsible for one node type's Three.js geometry and materials — nothing else.
+渲染器位于 `packages/viewer/src/components/renderers/`。每个渲染器只负责一种节点类型的 Three.js 几何与材质。
 
-> **For registry-driven kinds, the default is no custom renderer.** Set `def.geometry` instead and the framework mounts a generic renderer + geometry system for you. See [node-definitions.md](node-definitions.md). The pattern below applies to kinds that *do* need a custom renderer (GLB, `<Html>`, drei, instancing, shader materials).
+> **注册表驱动类型默认无需自定义 renderer。** 设 `def.geometry` 即可由框架挂载通用 renderer + geometry system。见 [node-definitions.md](node-definitions.md)。下文模式适用于需要自定义 React renderer 的类型（GLB、`<Html>`、drei、实例化、shader 材质等）。
 
-## Dispatch Chain
+## 分发链
 
 ```
-<SceneRenderer>          — iterates rootNodeIds from useScene
-  └─ <NodeRenderer>      — switches on node.type, renders the matching component
-       └─ <WallRenderer> — (or SlabRenderer, DoorRenderer, …)
+<SceneRenderer>          — 遍历 useScene 的 rootNodeIds
+  └─ <NodeRenderer>      — 按 node.type 分发
+       └─ <WallRenderer> — 或 SlabRenderer、DoorRenderer …
 ```
 
-See `packages/viewer/src/components/renderers/scene-renderer.tsx` and `packages/viewer/src/components/renderers/node-renderer.tsx`.
+见 `packages/viewer/src/components/renderers/scene-renderer.tsx` 与 `node-renderer.tsx`。
 
-## Renderer Responsibilities
+## 渲染器职责
 
-A renderer **should**:
-- Read its node from `useScene` via the node's ID
-- Register its mesh(es) with `useRegistry()` so other systems can look them up
-- Subscribe to pointer events via `useNodeEvents()`
-- Render geometry and apply materials based on node properties
+**应当：**
+- 通过节点 ID 从 `useScene` 读取节点
+- 用 `useRegistry()` 注册 mesh，供其他系统查找
+- 通过 `useNodeEvents()` 订阅指针事件
+- 根据节点属性渲染几何并应用材质
 
-A renderer **must not**:
-- Run geometry generation logic (that belongs in a System)
-- Import anything from `apps/editor`
-- Manage selection state directly (use `useViewer` for read, emit events for write)
-- Perform expensive per-frame calculations in the component body
+**禁止：**
+- 运行几何生成逻辑（属于 System）
+- 从 `apps/editor` 导入
+- 直接管理选择状态（读 `useViewer`，写通过事件）
+- 在组件体内每帧昂贵计算
 
-## Example — Minimal Renderer
+## 示例 — 最小渲染器
 
 ```tsx
 // packages/viewer/src/components/renderers/my-node/index.tsx
@@ -42,7 +42,7 @@ import { useScene } from '@pascal-app/core'
 
 export function MyNodeRenderer({ node }: { node: MyNode }) {
   const ref = useRef<Mesh>(null!)
-  useRegistry(node.id, 'my-node', ref)   // 3 args: id, type, ref — no return value
+  useRegistry(node.id, 'my-node', ref)
   const events = useNodeEvents(node, 'my-node')
 
   return (
@@ -54,17 +54,17 @@ export function MyNodeRenderer({ node }: { node: MyNode }) {
 }
 ```
 
-## Adding a New Node Type
+## 新增节点类型
 
-For new kinds, prefer the registry-driven model in [node-definitions.md](node-definitions.md). The legacy steps below apply only when a kind needs a custom React renderer (GLB loaders, `<Html>` portals, etc.) **and** lives in `packages/viewer` rather than `packages/nodes/<kind>`:
+新类型优先采用 [node-definitions.md](node-definitions.md) 注册表模型。下列步骤仅当类型需要自定义 React renderer **且** 位于 `packages/viewer` 而非 `packages/nodes/<kind>`：
 
-1. Create `packages/viewer/src/components/renderers/<type>/index.tsx`
-2. Add a case to `NodeRenderer` in `node-renderer.tsx`
-3. Add the corresponding system in `packages/core/src/systems/` if the node needs derived geometry
-4. Export from `packages/viewer/src/index.ts` if needed externally
+1. 创建 `packages/viewer/src/components/renderers/<type>/index.tsx`
+2. 在 `node-renderer.tsx` 增加 case
+3. 若需派生几何，在 `packages/core/src/systems/` 添加对应 system
+4. 如需对外导出，从 `packages/viewer/src/index.ts` 导出
 
-## Performance Notes
+## 性能
 
-- Use `useMemo` for geometry that depends on node properties — avoid recreating on every render.
-- For complex cutout or boolean geometry, delegate to a System (e.g. `WallCutout`).
-- Register one mesh per node ID; if a renderer spawns multiple meshes, use a group ref or pick the primary one for registry.
+- 依赖节点属性的几何用 `useMemo`，避免每渲染重建。
+- 复杂开洞/布尔几何委托给 System（如 `WallCutout`）。
+- 每个节点 ID 注册一个 mesh；多 mesh 时用 group ref 或选主 mesh 注册。

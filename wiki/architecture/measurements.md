@@ -1,153 +1,153 @@
-# Measurements
+# 测量
 
-*Persistent generic measurement annotations, semantic feature associations, and the shared 2D/3D drafting contract.*
+*持久化通用测量标注、语义特征关联，以及共享的 2D/3D 制图契约。*
 
-Applies to: `packages/core/src/{lib/measurement-geometry.ts,lib/zone-quantities.ts,schema/nodes/measurement.ts,registry/types.ts}`, `packages/nodes/src/{measurement/**,wall/measurement.ts,roof-segment/measurement.ts,shared/polygon-measurement.ts,shared/quick-measurement.ts,zone/quantities-panel.tsx}`, `packages/editor/src/{store/use-measurement-draft.ts,components/editor-2d/floorplan-measurement-tool-layer.tsx,components/editor-2d/floorplan-quick-measure-layer.tsx}`.
+适用范围：`packages/core/src/{lib/measurement-geometry.ts,lib/zone-quantities.ts,schema/nodes/measurement.ts,registry/types.ts}`、`packages/nodes/src/{measurement/**,wall/measurement.ts,roof-segment/measurement.ts,shared/polygon-measurement.ts,shared/quick-measurement.ts,zone/quantities-panel.tsx}`、`packages/editor/src/{store/use-measurement-draft.ts,components/editor-2d/floorplan-measurement-tool-layer.tsx,components/editor-2d/floorplan-quick-measure-layer.tsx}`。
 
-Measurements are regular level children. Their geometry is resolved in level-local SI metres, while rendering and formatting are derived from live viewer preferences. Draft previews stay transient and a completed measurement enters scene history through one `createNode` call.
+测量是普通层级子节点。其几何在层级局部 SI 米中解析，渲染与格式化由实时查看器偏好派生。草稿预览保持瞬态，完成的测量通过一次 `createNode` 进入场景历史。
 
-## Current implementation
+## 当前实现
 
-- Distance, angle, area, perimeter, and prism-volume measurements are persistent `measurement` nodes in the ordinary scene graph.
-- Free anchors and stable semantic anchors coexist. Wall, roof-segment, slab, ceiling, zone, and site contributions resolve current geometry so associated values update with their hosts without rewriting the measurement.
-- Selected measurements edit through in-scene endpoints or polygon vertices in 2D and 3D. Measurements do not mount the generic floating action menu or parametric inspector.
-- Escape validates and finishes the current measurement, then preserves the selected kind so another measurement can begin immediately. An Area with at least three placed points commits; if those points do not enclose a valid planar area, they stay visible with the validation error instead of being discarded. Fewer than three placed points still cancel the draft.
-- Three-dimensional drafting uses full-scene surface raycasts, intent-aware polygon surface selection, surface-verified magnetic axes, structural proximity axes, and hollow surface-normal intersection rings. Persistent annotation geometry stays on the overlay layer so it cannot black out the WebGPU scene pass.
-- Committed distance endpoints render as depth-tested, screen-sized contact rings aligned to each resolved anchor normal. Semantic wall-face anchors therefore remain flush to the edited host instead of becoming camera-facing or floating markers.
-- Smart measure is a transient 2D/3D measurement lens. Hovering resolves registry-owned wall, slab, and zone reports into one editor-viewport HUD and a live surface marker; clicking pins the report and leaves a stronger in-view anchor until another surface replaces it or Smart exits. It never creates nodes, changes selection, or writes history.
-- A selected zone exposes a derived blueprint report with footprint/perimeter, edge dimensions, gross wall surface, matching floor surface, and flat-room volume only when current scene evidence proves each value.
-- Actual value labels use the outlined annotation treatment. The 3D tool omits cursor-following feature, active-segment, and axis-name pills; the 2D tool still presents semantic and active-segment labels while that parity decision remains open.
+- 距离、角度、面积、周长、棱柱体积测量是场景图中持久的 `measurement` 节点。
+- 自由锚点与稳定语义锚点并存。墙、屋顶段、楼板、顶棚、区域与场地贡献解析当前几何，关联值随宿主更新而无需重写测量。
+- 选中的测量在 2D 与 3D 中通过场景内端点或多边形顶点编辑。测量不挂载通用浮动操作菜单或参数检查器。
+- Escape 校验并完成当前测量，然后保留所选 kind 以便立即开始另一测量。至少三个点的 Area 提交；若这些点未围成有效平面面积，保持可见并显示校验错误而非丢弃。少于三个已放置点仍取消草稿。
+- 三维制图使用全场景表面射线检测、意图感知多边形表面选择、表面验证磁吸轴、结构邻近轴与空心表面法线交环。持久标注几何留在叠加层，以免 WebGPU 场景通道变黑。
+- 已提交距离端点渲染为深度测试、屏幕尺寸、与各解析锚点法线对齐的接触环。语义墙面锚点因此保持与编辑宿主齐平，而非面向相机或浮动标记。
+- Smart measure 是瞬态 2D/3D 测量透镜。悬停将注册表拥有的墙、楼板、区域报告解析为单一编辑器视口 HUD 与实时表面标记；点击固定报告并在视图中留下更强锚点，直至另一表面替换或退出 Smart。从不创建节点、改变选择或写历史。
+- 选中区域暴露派生蓝图报告：足迹/周长、边尺寸、毛墙表面积、匹配楼板表面积，以及仅当当前场景证据证明时每项的平顶房间体积。
+- 实际值标签使用描边标注处理。3D 工具省略跟随光标的特征、活跃段与轴名 pill；2D 工具在该对等决策开放前仍展示语义与活跃段标签。
 
-## Smart inspection and zone quantities
+## Smart 检查与区域工程量
 
-`NodeDefinition.quickMeasure` is the node-owned extension point for fast inspection. A report contains a title, subtitle, scene-local anchor, compact metric rows, and an optional qualification note. Wall reports expose centerline length, effective height, gross face area before openings, and thickness. Slab reports expose hole-subtracted surface, outside perimeter, and thickness. Zone reports expose footprint and perimeter and explicitly say that the room envelope is not proven.
+`NodeDefinition.quickMeasure` 是节点拥有的快速检查扩展点。报告含标题、副标题、场景局部锚点、紧凑指标行与可选限定说明。墙报告暴露中心线长度、有效高度、开口前毛面面积与厚度。楼板报告暴露减洞后表面、外周长与厚度。区域报告暴露足迹与周长，并明确说明房间围护未证明。
 
-Smart mode is not a persistent measurement kind. Selecting it does not overwrite the last creatable kind used by `M`; leaving it creates no scene or history entry. The 3D tool reuses the bounded surface-query session and shows a surface-normal contact ring. The 2D layer uses the registry floor-plan hit target and maps the pointer into scene coordinates for the matching contact marker. Both views publish to one editor-owned report HUD fixed at the top center of the combined viewport. In split mode the pane under active inspection owns that single HUD; in 2D-only or 3D-only mode the matching source is selected directly. Camera, pan, zoom, scene rotation, and the split divider never move the data. A click captures only transient tool state: hover may temporarily inspect another surface, pointer exit falls back to the pinned report, and a later click replaces the pin.
+Smart 模式不是持久测量 kind。选择它不会覆盖 `M` 使用的上次可创建 kind；离开它不创建场景或历史项。3D 工具复用有界表面查询会话并显示表面法线接触环。2D 层使用注册表平面图命中目标，将指针映射到场景坐标以匹配接触标记。两视图发布到编辑器拥有的单一报告 HUD，固定在组合视口顶部中央。分屏模式下活跃检查下的窗格拥有该 HUD；仅 2D 或仅 3D 时直接选匹配源。相机、平移、缩放、场景旋转与分屏分隔符从不移动数据。点击仅捕获瞬态工具状态：悬停可临时检查另一表面，指针离开回退到固定报告，后续点击替换固定项。
 
-Smart pointer handling is latest-event-wins. One shared animation-frame scheduler drops intermediate raw events, limits surface queries to one every 30 milliseconds, and ignores movement below one screen pixel. On the same target node, 2D and 3D update only the live marker transform imperatively; React state and report-card reconciliation occur only when the target identity changes or the user pins a result. The 2D layer clears hover only when the pointer leaves the root SVG, not when it crosses child paths. The shared editor HUD remains pointer-transparent so mounting or switching the report cannot force a false canvas exit.
+Smart 指针处理为最新事件胜出。单一共享 animation-frame 调度器丢弃中间原始事件，将表面查询限制为每 30 毫秒一次，忽略低于一屏幕像素的移动。同一目标节点上，2D 与 3D 仅命令式更新实时标记变换；React 状态与报告卡协调仅在目标身份变化或用户固定结果时发生。2D 层仅在指针离开根 SVG 时清除悬停，穿越子 path 时不清除。共享编辑器 HUD 保持指针透明，挂载或切换报告不会强迫虚假画布退出。
 
-Zone visuals intentionally unmount outside zone presentation, so a 3D Smart floor hit cannot depend only on a zone mesh. When the visible hit is an upward/downward slab face, Smart checks active-level zone polygons in level-local plan space and resolves the smallest containing zone. It never replaces a wall hit. When zone geometry is mounted, a nearly coplanar zone may also win over its slab within the bounded surface tolerance.
+区域视觉有意在区域展示外卸载，故 3D Smart 地面命中不能仅依赖区域 mesh。可见命中为朝上/朝下楼板面时，Smart 在层级局部平面空间检查活跃层级区域多边形并解析最小包含区域。从不替换墙命中。区域几何挂载时，近共面区域亦可在有界表面容差内胜过其楼板。
 
-`deriveZoneQuantityReport` is a pure, conservative Core report. Footprint area, perimeter, and individual edge lengths are always available. Enclosed-room classification requires the zone to be substantially covered by detected spaces that are themselves contained by the zone, or complete wall coverage of the closed zone boundary within the modeling tolerance. Every overlapping detected space contributes its ordered indoor-facing boundary-face spans clipped to the zone: an exterior wall contributes only its room-facing side, an internal separator contributes both room-facing sides, and a semantic sub-zone never invents a wall along an open boundary. Wall surface may therefore be available even when the zone remains classified as a footprint. Floor and ceiling evidence may combine multiple surfaces only when their union covers at least 95% of the zone and their elevations or heights agree; contained holes subtract, crossing holes remain unavailable. Flat volume uses the proven floor area and positive clear height without requiring a fabricated wall enclosure. Missing or conflicting evidence returns a user-facing unavailable reason rather than a plausible estimate.
+`deriveZoneQuantityReport` 是纯、保守的 Core 报告。足迹面积、周长与各边长度始终可用。围合房间分类要求区域被实质上覆盖于自身包含的已检测空间，或闭合区域边界在建模容差内完整墙覆盖。每个重叠检测空间贡献其裁剪到区域的有序室内朝向边界面跨度：外墙仅贡献房间朝向侧，内分隔贡献两侧房间朝向，语义子区域从不沿开放边界发明墙。墙表面积因此在区域仍分类为足迹时亦可可用。楼板与顶棚证据仅当其并集覆盖至少 95% 区域且标高或高度一致时可组合；包含洞减去，穿越洞仍不可用。平顶体积使用已证明楼板面积与正净高，无需虚构墙围合。缺失或冲突证据返回面向用户的不可用原因而非可信估计。
 
-The zone parametric inspector derives this report from the current zone polygon and scene nodes, then renders a compact top-view SVG with every edge dimension plus wall, floor, and volume rows. None of these values are persisted in `ZoneNode.metadata`, represented by hidden measurement nodes, or written during rendering. Net wall-opening subtraction, normalized persisted span parameters, and sloped upper surfaces remain future topology work.
+区域参数检查器从当前区域多边形与场景节点派生该报告，然后渲染紧凑俯视图 SVG，含每条边尺寸及墙、楼板、体积行。这些值均不持久化在 `ZoneNode.metadata`、隐藏测量节点中，或在渲染时写入。净墙开口减去、规范化持久跨度参数与倾斜上表面仍是未来拓扑工作。
 
-An exact room-footprint zone may be procedural. Space detection retains the wall IDs traversed by the proving half-edge cycle; the zone stores those IDs in `boundaryWallIds` with `autoFromWalls`. Its 2D/3D geometry, Smart report, semantic features, and quantity report resolve the current polygon from those effective walls, including per-wall live overrides. Pointer movement does not write the scene. The wall commit refreshes the stored polygon as a fallback while scene history is paused. Moving or editing the zone itself clears the association, so a deliberate manual boundary cannot be snapped back by room reconciliation. Site/lawn zones that do not exactly match a detected enclosure remain manual.
+精确房间足迹区域可为程序化。空间检测保留证明半边环遍历的墙 ID；区域在 `boundaryWallIds` 与 `autoFromWalls` 中存储这些 ID。其 2D/3D 几何、Smart 报告、语义特征与工程量报告从那些有效墙解析当前多边形，含每墙实时覆盖。指针移动不写场景。墙提交在历史暂停时刷新存储多边形作为回退。移动或编辑区域本身清除关联， deliberate 手动边界不会被房间协调拉回。不匹配检测围合的场地/草坪区域保持手动。
 
-## Persistent data
+## 持久数据
 
-`MeasurementNode.measurement` is a discriminated payload:
+`MeasurementNode.measurement` 是判别载荷：
 
-- `distance`: exactly two finite 3D anchors.
-- `angle`: three anchors, with the middle anchor as the vertex.
-- `area`: a planar polygon with at least three finite 3D points.
-- `perimeter`: the closed length of a planar polygon with at least three anchors.
-- `volume`: the same planar base plus a finite extrusion vector with a non-zero component along the base normal.
+- `distance`：恰好两个有限 3D 锚点。
+- `angle`：三个锚点，中间为顶点。
+- `area`：至少三个有限 3D 点的平面多边形。
+- `perimeter`：至少三个锚点的平面多边形闭合长度。
+- `volume`：相同平面底加沿底法线有非零分量的有限挤出向量。
 
-An anchor is either a free point tuple or `{ kind: 'feature', reference, fallback }`. The reference contains a scene node ID, a node-kind-owned semantic feature ID, and optional finite/string/boolean parameters such as normalized path position `t` and wall height. The fallback is not a cached value: it is the explicit detach/dangling presentation point used only when the reference cannot resolve.
+锚点或为自由点元组，或为 `{ kind: 'feature', reference, fallback }`。reference 含场景节点 ID、节点 kind 拥有的语义特征 ID，及可选有限/字符串/布尔参数如规范化路径位置 `t` 与墙高。fallback 非缓存值：仅当 reference 无法解析时用于显式分离/悬空展示点。
 
-Area is winding-independent. Volume is `abs(dot(areaVector, extrusion))`, so a valid oblique prism uses only the extrusion component normal to its base. Keep these calculations in `@pascal-app/core`; renderers and panels must not reimplement them.
+Area 与绕向无关。Volume 为 `abs(dot(areaVector, extrusion))`，有效斜棱柱仅使用法向于底的挤出分量。将这些计算保留在 `@pascal-app/core`；渲染器与面板不得重新实现。
 
-Measurement nodes must remain in `AnyNode`, `LevelNode.children`, the built-in node registry, and hosted graph validation together. They are selectable, deletable, and duplicable, but `bake: strip` keeps analysis annotations out of baked model output.
+测量节点须留在 `AnyNode`、`LevelNode.children`、内置节点注册表与托管图校验中。可选、可删、可复制，但 `bake: strip` 使分析标注不出现在烘焙模型输出中。
 
-## Semantic features and associativity
+## 语义特征与关联性
 
-`NodeDefinition.measurement` is the generic extension point. It may expose:
+`NodeDefinition.measurement` 是通用扩展点。可暴露：
 
-- `features(node, ctx)` to enumerate stable, labelled tuple geometry for snapping and previews;
-- `resolve(node, ctx, reference)` when a stored parameter changes how the feature is reconstructed;
-- `match(node, ctx, point, maxDistance)` when the node kind knows more than a generic nearest-segment search, such as choosing the wall face nearest a surface hit.
+- `features(node, ctx)` 枚举用于吸附与预览的稳定、带标签元组几何；
+- `resolve(node, ctx, reference)` 当存储参数改变特征重建方式时；
+- `match(node, ctx, point, maxDistance)` 当节点 kind 比通用最近段搜索知道更多时，如从表面命中选最近墙面。
 
-These functions are pure and receive the same read-only `GeometryContext` used by registered geometry. They must not import Three.js, editor state, or `useScene`. Feature IDs describe semantic roles (`wall:face:left`, `wall:height`, `roof:ridge:0`); labels never act as identifiers.
+这些函数为纯函数，接收与注册几何相同的只读 `GeometryContext`。不得导入 Three.js、编辑器状态或 `useScene`。特征 ID 描述语义角色（`wall:face:left`、`wall:height`、`roof:ridge:0`）；标签从不作标识符。
 
-The wall contribution samples the existing curved-wall centerline and resolves face hits with normalized `t` plus clamped height. Exact plan-level wall corners bind to `wall:start` or `wall:end` before the thickness-aware face matcher runs. Curved walls additionally publish `wall:curve:center`, allowing radius, center-mark, chord, arc-length, and angular construction dimensions to bind their complete defining geometry and follow later curve edits. Arc-length and angular drafting use four explicit clicks: first arc/ray point, center/vertex, second arc/ray point, then label-line position; their anchors persist in point-center-point order. The roof-segment contribution reuses `getRoofSegmentPlanLinework` and the existing roof surface-height calculation, then applies segment and parent-roof transforms. Slab, ceiling, zone, and site use one shared polygon contribution with stable `vertex:<index>`, `boundary`, and `center` roles. An exact corner uses the point feature so it remains a corner when the polygon changes shape; continuous boundary anchors store normalized perimeter position. Do not duplicate any of those topology implementations in measurement code.
+墙贡献采样现有曲线墙中心线，以规范化 `t` 与钳制高度解析面命中。精确平面级墙角在厚度感知面匹配器之前绑定 `wall:start` 或 `wall:end`。曲线墙额外发布 `wall:curve:center`，使半径、中心标记、弦、弧长与角度构造尺寸绑定完整定义几何并跟随后续曲线编辑。弧长与角度制图使用四次显式点击：第一弧/射线点、中心/顶点、第二弧/射线点，然后标签线位置；其锚点以点-中心-点顺序持久化。屋顶段贡献复用 `getRoofSegmentPlanLinework` 与现有屋顶表面高度计算，然后应用段与父屋顶变换。楼板、顶棚、区域与场地使用共享多边形贡献，具稳定 `vertex:<index>`、`boundary`、`center` 角色。精确角使用点特征以便多边形变形时仍为角；连续边界锚点存储规范化周长位置。勿在测量代码中重复那些拓扑实现。
 
-`resolveMeasurementNode` derives current free-point geometry from the scene snapshot. Renderers subscribe to referenced nodes, their parents, and ephemeral node overrides; the floor-plan cache uses `def.floorplanDependencies` and the same override-merged resolver. A host edit therefore changes measurement geometry and value during the drag and after commit without writing the measurement node or adding history entries.
+`resolveMeasurementNode` 从场景快照派生当前自由点几何。渲染器订阅引用节点、其父级与瞬态节点覆盖；平面图缓存使用 `def.floorplanDependencies` 与相同覆盖合并解析器。宿主编辑因此在拖拽中与提交后改变测量几何与值，而不写测量节点或添加历史项。
 
-If the node kind or feature is missing, resolution uses the stored fallback and reports a dangling reference. Both renderers show the annotation in red with an `Unlinked` label, and the inspector offers an explicit detach action that converts the resolved/fallback geometry to free points. Deleting a host never silently deletes or freezes a measurement.
+若节点 kind 或特征缺失，解析使用存储 fallback 并报告悬空引用。两渲染器以红色显示标注与 `Unlinked` 标签，检查器提供显式分离动作，将解析/fallback 几何转为自由点。删除宿主从不静默删除或冻结测量。
 
-All scene clone paths remap feature node IDs when the referenced host is part of the same clone ID map. References to hosts outside the duplicated selection remain external. Any new duplication path must call the same pure remapper.
+所有场景克隆路径在引用宿主属于同一克隆 ID 映射时重映射特征节点 ID。复制选择外的宿主引用保持外部。任何新复制路径须调用相同纯重映射器。
 
-## Draft ownership and frames
+## 草稿归属与坐标系
 
-`useMeasurementDraft` is the only transient draft store. The first committed point captures both an owner (`2d` or `3d`) and the selected level ID. Until commit or cancel:
+`useMeasurementDraft` 是唯一瞬态草稿 store。第一个提交点捕获所有者（`2d` 或 `3d`）与所选层级 ID。直至提交或取消：
 
-- only the owner may add, close, or extrude the draft;
-- either view may present the same draft while its selected level still matches;
-- a level mismatch suppresses previews and resets the draft;
-- commit rechecks the captured level and creates the node under that level only.
+- 仅所有者可添加、闭合或挤出草稿；
+- 任一视图可在所选层级仍匹配时展示相同草稿；
+- 层级不匹配抑制预览并重置草稿；
+- 提交重检捕获层级并仅在该层级下创建节点。
 
-All stored draft points, hover points, normals, and guides use the captured level's local frame. A preview may transform those values for display, but must never reinterpret them in the live selected level's frame.
+所有存储草稿点、悬停点、法线与引导使用捕获层级的局部坐标系。预览可为显示变换这些值，但绝不在当前所选层级的坐标系中重新解释。
 
-Pointer-move updates stay in `useMeasurementDraft`; they never write `useScene`. Completion calls `commitMeasurementDraft`, which parses one `MeasurementNode` and performs one undoable scene write.
+指针移动更新留在 `useMeasurementDraft`；从不写 `useScene`。完成调用 `commitMeasurementDraft`，解析一个 `MeasurementNode` 并执行一次可撤销场景写入。
 
-Draft vertex editing uses the same rule. A pointer gesture captures an indexed point and its optional feature anchor, replaces both while dragging, and either retains or restores them on release/cancel. The gesture stays inside the measurement `drafting` scope and never writes scene history. A dragged polygon vertex uses both adjacent vertices as possible axis anchors.
+草稿顶点编辑使用相同规则。指针手势捕获索引点及其可选特征锚点，拖拽时替换两者，释放/取消时保留或恢复。手势留在测量 `drafting` scope 内，从不写场景历史。拖拽多边形顶点将相邻两顶点作为可能的轴锚点。
 
-Once a polygon has three points, each closed edge exposes a smaller midpoint handle. Crossing the normal drag threshold inserts that midpoint and immediately turns it into the active vertex; cancel removes the transient insertion, while release retains it. A click without drag is a no-op. The active vertex and its two connected edges receive stronger feedback, matching slab and ceiling polygon editing without importing their horizontal XZ geometry assumptions.
+多边形有三个点后，每条闭合边暴露较小中点手柄。越过法向拖拽阈值插入该中点并立即变为活跃顶点；取消移除瞬态插入，释放则保留。无拖拽的点击为 no-op。活跃顶点及其两条连接边获得更强反馈，匹配楼板与顶棚多边形编辑而不导入其水平 XZ 几何假设。
 
-## Committed editing
+## 已提交编辑
 
-A sole-selected committed measurement exposes its existing endpoints or vertices directly in the active view. Distance and angle expose their point tuples; area and perimeter expose their full rings; volume exposes only its base ring because the top vertices remain derived from the extrusion vector. These handles are selection affordances, not a second tool mode, and they disappear when the measurement is not selected. Committed editing does not insert midpoint vertices.
+唯一选中的已提交测量在活跃视图中直接暴露现有端点或顶点。距离与角度暴露点元组；面积与周长暴露完整环；体积仅暴露底环，因顶顶点由挤出向量派生。这些手柄是选择 affordance，非第二工具模式，测量未选中时消失。已提交编辑不插入中点顶点。
 
-Dragging one handle refreshes every semantic fallback from the current resolved geometry, then replaces only the moved anchor. Untouched semantic anchors keep their references. A 3D drag uses the same visible-surface resolver, adjacent-vertex axes, proximity anchors, and semantic feature matching as drafting; it re-associates when the final constrained point still lies on the matched feature. The 2D affordance uses the shared wall, grid, and structural alignment pipeline and can re-associate to the wall feature that won the magnetic snap. Otherwise the moved anchor becomes a free point.
+拖拽一个手柄从当前解析几何刷新每个语义 fallback，然后仅替换被移动锚点。未触碰语义锚点保留其引用。3D 拖拽使用与制图相同的可见表面解析器、相邻顶点轴、邻近锚点与语义特征匹配；最终约束点仍在匹配特征上时重新关联。2D affordance 使用共享墙、网格与结构对齐管道，可重新关联到赢得磁吸的墙特征。否则被移动锚点变为自由点。
 
-Area, perimeter, and volume edits stay on the measurement's original arbitrary plane. A 3D hit is projected back onto that plane; a 2D plan edit solves the missing height from the plane equation, including sloped planes, and projects the plan point onto a vertical plane when height cannot be solved uniquely. Distance and angle keep the moved point's existing height in 2D.
+面积、周长与体积编辑留在测量原始任意平面上。3D 命中投影回该平面；2D 平面图编辑从平面方程解缺失高度，含斜平面，高度无法唯一解时投影到竖直平面。距离与角度在 2D 保留被移动点现有高度。
 
-Both committed edit paths preview through `useLiveNodeOverrides`. Pointer release clears the preview and performs one tracked `updateNode`; pointer cancel, Escape, blur, unmount, or an invalid schema result clears the override without a scene write. The persistent renderer consumes its own live override so geometry and values move in sync during the gesture.
+两已提交编辑路径通过 `useLiveNodeOverrides` 预览。指针释放清除预览并执行一次跟踪 `updateNode`；指针取消、Escape、失焦、卸载或无效 schema 结果清除覆盖而不写场景。持久渲染器消费自身实时覆盖，使几何与值在手势中同步移动。
 
-Measurements set `presentation.actionMenu: false` and do not register `parametrics`. Both generic 2D and 3D action menus honor the registry flag, while the generic inspector manager returns no floating panel for a kind without parametrics. Direct geometry handles are the primary selected-node interaction; selection, keyboard deletion/duplication, inline tree naming and visibility, and scene persistence remain on their ordinary node contracts.
+测量设置 `presentation.actionMenu: false` 且不注册 `parametrics`。通用 2D 与 3D 操作菜单遵守注册表标志，而无 parametrics 的 kind 的通用检查器管理器不返回浮动面板。直接几何手柄是主要选中节点交互；选择、键盘删除/复制、内联树命名与可见性以及场景持久化保留在普通节点契约上。
 
-## Picking and snapping
+## 拾取与吸附
 
-Measurement snapping is always magnetic. The construction snapping-mode chip (`grid` / `lines` / `angles` / `off`) governs construction tools; measurement anchors exist to bind real geometry, so the drafting and committed-edit paths in both views apply wall, semantic-feature, and axis magnetism unconditionally and never consult `isMagneticSnapActive()`. Holding Alt is the temporary bypass in both views: axis pull, wall magnetism, and the 2D projected-geometry pull all release, and a semantic feature binds only at the contact tolerance (0.012 m) rather than by attraction. Free measurement points never quantize to the construction grid — the drafting layer and the committed 2D affordance both route the fallback through the raw pointer. The one mode-driven reader left is the volume extrusion height, which quantizes to the grid step in `grid` mode. In 2D, a discrete wall snap (endpoint, midpoint, or crossing) outranks the locked axis pull: while such a point is acquired, axis assistance stays passive so the lock cannot drag the point off the corner.
+测量吸附始终为磁吸。构造吸附模式 chip（`grid` / `lines` / `angles` / `off`）管辖构造工具；测量锚点旨在绑定真实几何，故两视图中的制图与已提交编辑路径无条件应用墙、语义特征与轴磁吸，从不查询 `isMagneticSnapActive()`。两视图中按住 Alt 为临时绕过：轴拉力、墙磁吸与 2D 投影几何拉力均释放，语义特征仅在接触容差（0.012 m）绑定而非吸引。自由测量点从不量化到构造网格 — 制图层与已提交 2D affordance 均将回退路由到原始指针。唯一仍由模式驱动的读取是体积挤出高度，在 `grid` 模式下量化到网格步进。2D 中，离散墙吸附（端点、中点或交叉）优先于锁定轴拉力：获得此类点时轴辅助保持被动，锁不能把点拖离角点。
 
-The registered 3D tool raycasts visible geometry under registered scene roots and converts the winning world-space point and normal into the active level frame. A system-rendered mesh outside those roots must opt in with `userData.measurementSurface = true`; this is the contract used by collective instanced plant meshes. An editor-helper root nested under registered geometry must opt out with `userData.measurementSurface = false`, which is inherited by its descendants. Measurement activation clears object selection, and measurement/guide/scan nodes, invisible objects, zero-opacity or non-depth-tested materials, and `colorWrite: false` colliders are excluded. Instanced hits must include the intersected instance matrix when their normals are transformed.
+注册 3D 工具在注册场景根下可见几何上射线检测，将获胜世界空间点与法线转换到活跃层级坐标系。注册根外系统渲染 mesh 须以 `userData.measurementSurface = true` 加入；集体实例化植物 mesh 使用此契约。嵌套在注册几何下的编辑器辅助根须以 `userData.measurementSurface = false` 退出，后代继承。测量激活清除对象选择，测量/引导/扫描节点、不可见对象、零不透明度或非深度测试材质及 `colorWrite: false` 碰撞体被排除。实例化命中在变换法线时须含相交实例矩阵。
 
-Area, perimeter, and volume drafting treat the first surface as a hard reference plane. Before the first point, a horizontal slab, ceiling, or site surface may outrank a wall that occludes it by no more than 0.45 metres along the pointer ray, which makes floor corners stable without turning a mid-wall hover into a floor pick. The first committed contact then supplies the plane for every later vertex and draft edit. Pointer queries accept only hits on that plane, even through a nearer occluder; when the pointer ray has no matching surface hit, no candidate is offered. Alt still releases magnetic axes and feature attraction, but never releases the captured polygon plane. The shared draft store projects accepted points and feature fallbacks onto the plane as a final invariant. Distance and angle remain nearest-surface tools.
+面积、周长与体积制图将第一表面视为硬参考平面。第一点前，水平楼板、顶棚或场地表面可在指针射线上沿射线胜过遮挡不超过 0.45 米的墙，使地面角稳定而不将墙中悬停变为地面拾取。第一提交接触随后为每个后续顶点与草稿编辑提供平面。指针查询仅接受该平面上的命中，即使穿过更近遮挡物；指针射线无匹配表面命中时不提供候选。Alt 仍释放磁吸轴与特征吸引，但从不释放捕获的多边形平面。共享草稿 store 将接受点与特征 fallback 投影到平面作为最终不变量。距离与角度仍为最近表面工具。
 
-Axis assistance starts from the previous vertex. X, Y, or Z becomes a snap only when the projected candidate is verified on the hit surface within the screen-space threshold. Otherwise the raw surface hit remains authoritative and the nearest axis is shown as a passive guide. A magnetic lock enters at 16 screen pixels and retains the same axis and anchor until 24 pixels; it must release immediately if that candidate no longer verifies on the surface.
+轴辅助从上一顶点开始。仅当投影候选在屏幕空间阈值内于命中表面验证时，X、Y 或 Z 才成为吸附。否则原始表面命中保持权威，最近轴显示为被动引导。磁吸锁在 16 屏幕像素进入，在 24 像素前保持相同轴与锚点；该候选不再于表面验证时必须立即释放。
 
-The 3D preview also raycasts in both directions along each level-local axis and marks the visible eligible surfaces those axes cross. These targets are guidance, not stored anchors or independent snap candidates: pointer placement still has to acquire and verify the ordinary surface-preserving axis candidate. Intersection queries therefore use the same registered-root, visibility, helper-exclusion, and system-surface contract as pointer picking, and are bounded per axis direction.
+3D 预览亦沿每个层级局部轴双向射线检测，标记这些轴穿过的可见合格表面。这些目标是引导，非存储锚点或独立吸附候选：指针放置仍须获得并验证普通表面保持轴候选。交查询因此与指针拾取使用相同注册根、可见性、辅助排除与系统表面契约，且每轴方向有界。
 
-The live 3D tool owns one `MeasurementSurfaceQuerySession`. The session reuses dedicated pointer, verification, and axis raycasters; caches the eligible root/owner context by `sceneRegistry.revision`; and periodically refreshes explicit unregistered `measurementSurface` opt-ins. Pointer resolution, surface verification, and axis-intersection collection therefore share one eligibility contract without rebuilding registered roots for every pointer event. Tool unmount disposes the session by invalidating its cached context.
+实时 3D 工具拥有一个 `MeasurementSurfaceQuerySession`。会话复用专用指针、验证与轴 raycaster；按 `sceneRegistry.revision` 缓存合格根/所有者上下文；并周期性刷新显式未注册 `measurementSurface` 加入项。指针解析、表面验证与轴交收集因此共享单一合格契约，无需为每个指针事件重建注册根。工具卸载通过使其缓存上下文失效来销毁会话。
 
-Measurements also treat the active level's structural alignment anchors as proximity axes. In 3D this assistance is limited to near-horizontal hit surfaces and every acquired X/Z projection is recast onto the original surface before it can move the point. In both views a nearby scene axis may be advertised up to 40 screen pixels away, becomes magnetic at the ordinary 16-pixel acquisition threshold, and retains the exact source anchor through the 24-pixel release threshold. Keep this state in the measurement draft until the shared alignment-guide store has owner-aware sessions; publishing ownerless global guides would let the inactive pane overwrite the active measurement.
+测量还将活跃层级的结构对齐锚点视为邻近轴。3D 中该辅助限于近水平命中表面，每个获得的 X/Z 投影在可移动点之前重投射到原始表面。两视图中附近场景轴可在至多 40 屏幕像素外通告，在普通 16 像素获得阈值变为磁吸，在 24 像素释放阈值保留精确源锚点。在共享对齐引导 store 有所有者感知会话前，将此状态留在测量草稿；发布无所有者全局引导会让非活跃窗格覆盖活跃测量。
 
-The 2D layer reads registered floor-plan SVG geometry and the same structural alignment anchors used by placement tools. It gives vertices priority over edges, acquires registered corners within 16 screen pixels, bounds element and segment collection, de-duplicates proximity anchors in plan space, and applies X/Z assistance in plan space. Before axis assistance it also runs the shared slab/ceiling surface-plan snap pipeline: magnetic wall endpoints, midpoints, crossings, and edges publish the common wall highlight and snap beacon, and the winning wall ID becomes the semantic association target. Both views use the same draft transitions and commit path.
+2D 层读取注册平面图 SVG 几何与放置工具使用的相同结构对齐锚点。顶点优先于边，在 16 屏幕像素内获得注册角点，有界元素与段收集，在平面空间去重邻近锚点，在平面空间应用 X/Z 辅助。轴辅助之前亦运行共享楼板/顶棚表面平面吸附管道：磁吸墙端点、中点、交叉与边发布通用墙高亮与吸附信标，获胜墙 ID 成为语义关联目标。两视图使用相同草稿转换与提交路径。
 
-After ordinary surface/plan snapping, the winning registered node may refine the hit through `NodeDefinition.measurement.match`. A successful match stores the semantic feature anchor and uses its resolved point; unsupported nodes retain the ordinary free point. This keeps generic picking available to every rendered node without pretending that unstable mesh triangles are persistent topology.
+普通表面/平面吸附后，获胜注册节点可通过 `NodeDefinition.measurement.match` 细化命中。成功匹配存储语义特征锚点并使用其解析点；不支持的节点保留普通自由点。这使通用拾取对所有渲染节点可用，而不假装不稳定 mesh 三角形是持久拓扑。
 
-When a semantic feature is under the pointer, both drafting views may distinguish the reticle. The 3D view does not add a cursor-following text pill; the 2D view currently retains its semantic label. This is presentation only: clicking still creates an ordinary persistent measurement anchor, and unsupported surfaces keep the same free-point workflow.
+语义特征在指针下时，两制图视图可区分 reticle。3D 视图不添加跟随光标的文本 pill；2D 视图目前保留语义标签。仅为展示：点击仍创建普通持久测量锚点，不支持的表面保持相同自由点工作流。
 
-## Rendering and visibility
+## 渲染与可见性
 
-The persistent 3D renderer combines three visibility sources:
+持久 3D 渲染器组合三个可见性来源：
 
-1. `MeasurementNode.visible` for a single annotation.
-2. `useViewer.showMeasurements` for the project display preference.
-3. Three.js ancestor visibility for level, building, and site presentation.
+1. `MeasurementNode.visible` 用于单一标注。
+2. `useViewer.showMeasurements` 用于项目显示偏好。
+3. Three.js 祖先可见性用于层级、建筑与场地展示。
 
-The ancestor check must also control the Drei `Html` value label because DOM portals do not inherit Three.js visibility. The 2D floor-plan definition applies the node and global flags before emitting semantic geometry.
+祖先检查亦须控制 Drei `Html` 值标签，因 DOM portal 不继承 Three.js 可见性。2D 平面图定义在发出语义几何前应用节点与全局标志。
 
-Persistent 3D fills, strokes, and endpoints render on `OVERLAY_LAYER`. Keep them out of the scene depth/diffuse/normal MRT: area and volume fills are double-sided arbitrary-plane annotations, and a double-sided NodeMaterial in that MRT can invalidate the WebGPU render pipeline. The overlay camera layer remains raycastable, so this separation does not remove node selection.
+持久 3D 填充、描边与端点在 `OVERLAY_LAYER` 渲染。勿放入场景 depth/diffuse/normal MRT：面积与体积填充为双面任意平面标注，该 MRT 中的双面 NodeMaterial 可使 WebGPU 渲染管线失效。叠加相机层仍可射线检测，故该分离不移除节点选择。
 
-Persistent and draft labels read `useViewer.unit` at render time. Node JSON always remains in metres; unit changes must not mutate scene data or create history entries. In 3D, resting linked measurements remain near-black and active measurements use the indigo product accent. In 2D, linked measurement geometry stays indigo at rest as an analysis-layer cue distinct from physical floor-plan geometry, with active measurements using the brighter accent; dangling measurements remain red. Keep each view's hierarchy consistent across geometry, endpoints, and fills while retaining enough label contrast over the scene.
+持久与草稿标签在渲染时读 `useViewer.unit`。节点 JSON 始终以米为单位；单位变化不得改变场景数据或创建历史项。3D 中，静止关联测量保持近黑，活跃测量使用 indigo 产品强调色。2D 中，关联测量几何静止时为 indigo 作为与分析层相对物理平面图几何的区分，活跃测量用更亮强调色；悬空测量保持红色。各视图在几何、端点与填充上保持层级一致，同时保留标签相对场景的足够对比度。
 
-Labels use a restrained hierarchy: distance shows one value offset from its segment; angle draws the smaller-angle arc between its two rays and places the degree value at that arc; area, perimeter, and volume use `A`, `P`, and `V` aggregate labels at a triangulated interior anchor so concave polygons keep the label inside the fill. In 3D, cursor-following feature, active-edge, and axis-name pills are omitted so the guide geometry carries transient feedback. The 2D draft layer still shows a semantic hover label, active-edge length, and axis/proximity label. The volume extrusion control owns both `H` and live `V` while it is open, so a duplicate aggregate label does not sit underneath it. Three-dimensional labels stay constant in screen size; two-dimensional aggregate labels explicitly counter-rotate the scene and remain horizontal.
+标签使用克制层级：距离显示偏离线段的一个值；角度在两射线间绘制较小角弧并将度数值置于该弧；面积、周长与体积在三角剖分内部锚点使用 `A`、`P`、`V` 聚合标签，使凹多边形标签留在填充内。3D 省略跟随光标的特征、活跃边与轴名 pill，引导几何承载瞬态反馈。2D 草稿层仍显示语义悬停标签、活跃边长度与轴/邻近标签。体积挤出控件在打开时同时拥有 `H` 与实时 `V`，底下无重复聚合标签。三维标签保持屏幕尺寸恒定；二维聚合标签显式反旋转场景并保持水平。
 
-Draft strokes use finite, non-indexed `BufferGeometry` with WebGPU node line materials. Do not use Drei's wide `Line` helper here: it creates WebGL `LineMaterial` and instanced geometry that the WebGPU post-processing pass cannot render.
+草稿描边使用有限、非索引 `BufferGeometry` 与 WebGPU 节点线材质。此处勿用 Drei 宽 `Line` 辅助：它创建 WebGPU 后处理通道无法渲染的 WebGL `LineMaterial` 与实例几何。
 
-The 3D hover reticle is a screen-sized, double-sided ring oriented to the resolved surface normal. Its short RGB axes stay in the level measurement frame, while a neutral stem communicates the surface normal. After the first point, full X/Y/Z guides pass through the active anchor; 2D mirrors this with an upright reticle and X/Z guides. The candidate axis brightens and thickens, then becomes solid when magnetically locked. A locked distance and its reticle adopt that axis color, and the 2D endpoint gains a concentric lock beacon; inactive axes remain dashed but visible. The 3D axis/surface targets are screen-sized hollow rings oriented to each raycast hit normal, with depth-tested polygon offset keeping them in contact with the crossed face. A white halo sits beneath the axis color and strengthens with the same candidate/locked state. A scene-proximity guide uses the same halo treatment without an axis-name pill and, in 2D, a source beacon so the relationship remains legible over dense geometry.
+3D 悬停 reticle 为屏幕尺寸、双面、与解析表面法线对齐的环。其短 RGB 轴留在层级测量坐标系，中性茎传达表面法线。第一点后，完整 X/Y/Z 引导穿过活跃锚点；2D 以竖立 reticle 与 X/Z 引导镜像。候选轴变亮变粗，磁吸锁定时变实线。锁定距离与其 reticle 采用该轴颜色，2D 端点获得同心锁信标；非活跃轴保持虚线但可见。3D 轴/表面目标为屏幕尺寸空心环，与各射线命中法线对齐，深度测试多边形偏移保持与穿越面接触。白晕在轴色之下，随相同候选/锁定状态加强。场景邻近引导使用相同晕处理而无轴名 pill，2D 中加源信标以便在密集几何上保持可读。
 
-## Interaction completion
+## 交互完成
 
-- Distance commits after point two.
-- Angle commits after point three.
-- Area and perimeter close from the first-point gesture, double-click, or Enter.
-- Volume closes the base first, then commits an explicit signed extrusion along the base normal.
-- Before closure, pressing and dragging an existing draft point repositions it through the same valid-surface and magnetic-snap path; tapping the first point still closes, while tapping another point is a no-op.
-- Dragging an edge midpoint inserts a new point and continues the same surface-snapped gesture; cancel restores the original ring.
-- Backspace removes the latest base point and reopens a closed base.
-- Escape attempts the same validated completion as Enter. A valid area or perimeter commits, and a ready volume commits after extrusion; the draft resets while preserving its kind so the tool remains armed for another measurement. For volume, the first Escape after a valid base advances to extrusion. An incomplete draft is cleared without creating a node, and Escape is still consumed so measurement mode remains active.
+- 距离在第二点后提交。
+- 角度在第三点后提交。
+- 面积与周长在第一点手势、双击或 Enter 闭合。
+- 体积先闭合底，然后沿底法线显式有符号挤出提交。
+- 闭合前，按住并拖拽已有草稿点通过相同有效表面与磁吸路径重定位；点击第一点仍闭合，点击另一点为 no-op。
+- 拖拽边中点插入新点并继续相同表面吸附手势；取消恢复原始环。
+- Backspace 移除最新底点并重新打开已闭合底。
+- Escape 尝试与 Enter 相同的校验完成。有效面积或周长提交，就绪体积在挤出后提交；草稿重置但保留 kind 以便工具仍为另一测量待命。体积在有效底后第一次 Escape 前进到挤出。不完整草稿清除而不创建节点，Escape 仍被消费以保持测量模式活跃。
 
-Keep action-bar kind selection, the `M` shortcut, shortcut help, scene-tree presentation, inspector values, and Display visibility controls wired whenever the measurement kind is extended.
+扩展测量 kind 时保持操作栏 kind 选择、`M` 快捷键、快捷键帮助、场景树展示、检查器值与 Display 可见性控件接线。

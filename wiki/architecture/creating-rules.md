@@ -1,42 +1,42 @@
-# Creating Architecture Pages
+# 编写架构文档
 
-*How to add or update a page under `wiki/architecture/`.*
+*如何在 `wiki/architecture/` 下新增或更新页面。*
 
-The pages in `wiki/architecture/` are the canonical source of architectural rules. AI agents (Claude, Codex, Cursor, Gemini) read them on demand via `AGENTS.md`.
+`wiki/architecture/` 下的页面是架构规则的权威来源。AI Agent 通过 `AGENTS.md` 按需阅读。
 
-## Workflow
+## 流程
 
-1. Pick a focused topic (one concept per page — layers, events, registry, …).
-2. Create `wiki/architecture/<slug>.md`. Slugs are short, kebab-case.
-3. Add an entry to `wiki/architecture/README.md` so the new page is discoverable.
-4. If the page should be read for PR reviews, link it from `.agents/skills/review-architecture/SKILL.md`.
+1. 选定单一主题（每层一页：图层、事件、注册表等）。
+2. 创建 `wiki/architecture/<slug>.md`，slug 为短 kebab-case。
+3. 在 `wiki/architecture/README.md` 增加条目以便发现。
+4. 若 PR 审查需阅读，在 `.agents/skills/review-architecture/SKILL.md` 中链接。
 
-## Page format
+## 页面格式
 
 ```markdown
-# Page Title
+# 页面标题
 
-*One-line italic description of what this page covers.*
+*一行斜体：本页涵盖内容。*
 
-Applies to: `path/glob/**`.
+适用范围：`path/glob/**`。
 
-Short intro paragraph.
+简短引言。
 
-## Section
+## 章节
 
-Concrete guidance with code examples and rules.
+具体指导、代码示例与规则。
 ```
 
-The italic description and `Applies to:` line replace the old Cursor frontmatter — they're plain markdown so every agent sees them.
+斜体描述与 `Applies to:` / `适用范围` 行替代旧 Cursor frontmatter，纯 Markdown 各 Agent 均可见。
 
-## Good practice
+## 良好实践
 
-- Keep a page focused on one concept. Split if it grows past ~500 lines.
-- Lead with the rule, follow with the example. Show the correct shape before listing prohibitions.
-- Reference real source files with a plain backtick path (e.g. `packages/core/src/schema/base.ts`).
-- Add a new page when the same mistake has been made twice — not preemptively.
-- Never duplicate content across pages. Link instead.
+- 一页一概念；超过约 500 行应拆分。
+- 先规则后示例；先展示正确形态再列禁止项。
+- 用反引号路径引用真实源码（如 `packages/core/src/schema/base.ts`）。
+- 同一错误出现两次再新增页面，不要预防性堆砌。
+- 禁止跨页重复，用链接代替。
 
-## Existing pages
+## 现有页面
 
-See `wiki/architecture/README.md` for the current index.
+索引见 `wiki/architecture/README.md`。

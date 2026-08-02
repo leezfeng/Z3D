@@ -1,14 +1,14 @@
-# Plugin authoring
+# 插件创作
 
-*Public contract for external node packs that extend the Pascal editor.*
+*供 Pascal 编辑器加载的外部节点包公共契约。*
 
-Applies to: anything that ships a `Plugin` for the editor to load.
+适用范围：向编辑器交付 `Plugin` 的任何产物。
 
-This page documents the **contract**, not a loader implementation. The host call site (`discoverPlugins()`) is in place; turning it into a real network loader is a separate plan.
+本文档描述**契约**，而非加载器实现。宿主调用点（`discoverPlugins()`）已就位；将其变为真实网络加载器是独立计划。
 
-## Plugin shape
+## Plugin 形态
 
-A plugin is a JS object exporting one symbol — the manifest:
+插件是导出单一符号 — 清单 — 的 JS 对象：
 
 ```ts
 import type { Plugin } from '@pascal-app/core'
@@ -24,38 +24,38 @@ export const myPlugin: Plugin = {
 }
 ```
 
-| Field | Required | Notes |
+| 字段 | 必填 | 说明 |
 |---|---|---|
-| `id` | yes | Globally unique. Use `vendor:pack-name` to avoid collisions. The host treats it as opaque. |
-| `apiVersion` | yes | Currently `1`. The host throws on mismatch — bumping breaks plugins, intentionally. |
-| `nodes` | optional | Array of `AnyNodeDefinition`. |
+| `id` | 是 | 全局唯一。使用 `vendor:pack-name` 避免冲突。宿主将其视为不透明字符串。 |
+| `apiVersion` | 是 | 当前为 `1`。不匹配时宿主抛错 — 有意通过 bump 破坏旧插件。 |
+| `nodes` | 可选 | `AnyNodeDefinition` 数组。 |
 
-The standalone [`pascalorg/plugin-trees`](https://github.com/pascalorg/plugin-trees) repository is the worked example. Clone it as a starting point.
+完整示例见参阅 [plugin-authoring.md](plugin-authoring.md) 与 `@pascal-app/nodes` 内置实现。
 
-The same shape powers the built-in `pascal:core` plugin in `@pascal-app/nodes` — there's no "internal" plugin format. Whatever works for built-ins works for third parties.
+相同形态驱动 `@pascal-app/nodes` 中的内置 `pascal:core` 插件 — 没有「内部」插件格式。内置可用的对第三方同样适用。
 
-## What a `NodeDefinition` can contribute
+## `NodeDefinition` 可贡献的内容
 
-A plugin's `nodes` array is the only meaningful contribution point in v1. Each entry is a `NodeDefinition<S extends ZodObject>` that the registry stamps with `kind`, `schemaVersion`, `schema`, and any combination of:
+插件的 `nodes` 数组是 v1 中唯一有意义的贡献点。每项为 `NodeDefinition<S extends ZodObject>`，由注册表打上 `kind`、`schemaVersion`、`schema`，并可任意组合：
 
-- `defaults` — initial field values for new instances.
-- `capabilities` — `selectable` / `duplicable` / `deletable` / `surfaces` / `relations` flags consumed by the framework.
-- `parametrics` — auto-derived inspector UI shape (`fields` + optional `customPanel` escape hatch).
-- `renderer` — custom 3D React component (GLB, drei, TSL — opt-out of `def.geometry`).
-- `system` — per-frame work (animation, dirty-cascade, runtime state).
-- `geometry` — pure `(node, ctx) => Object3D` for the generic `<GeometrySystem>`.
-- `floorplan` — pure `(node, ctx) => FloorplanGeometry` for the 2D layer.
-- `floorplanAffordances` / `floorplanMoveTarget` — 2D drag handlers.
-- `tool` / `affordanceTools` — 3D placement + move tools (lazy components).
-- `presentation` — palette / sidebar metadata (`label`, `icon`, `paletteSection`, etc.).
-- `mcp` — MCP tool descriptions for AI consumers.
-- `relations` / `computeLevelData` — sibling lookups + level-batch precompute.
+- `defaults` — 新实例的初始字段值。
+- `capabilities` — 框架消费的 `selectable` / `duplicable` / `deletable` / `surfaces` / `relations` 标志。
+- `parametrics` — 自动派生的检查器 UI 形状（`fields` + 可选 `customPanel` 逃生舱）。
+- `renderer` — 自定义 3D React 组件（GLB、drei、TSL — 退出 `def.geometry`）。
+- `system` — 每帧工作（动画、脏级联、运行时状态）。
+- `geometry` — 供通用 `<GeometrySystem>` 使用的纯 `(node, ctx) => Object3D`。
+- `floorplan` — 供 2D 层使用的纯 `(node, ctx) => FloorplanGeometry`。
+- `floorplanAffordances` / `floorplanMoveTarget` — 2D 拖拽处理器。
+- `tool` / `affordanceTools` — 3D 放置与移动工具（懒加载组件）。
+- `presentation` — 调色板/侧栏元数据（`label`、`icon`、`paletteSection` 等）。
+- `mcp` — 供 AI 消费者使用的 MCP 工具描述。
+- `relations` / `computeLevelData` — 兄弟查找 + 层级批量预计算。
 
-See [`node-definitions.md`](node-definitions.md) for the three-checkbox composition model that ties these together.
+三者组合模型见 [`node-definitions.md`](node-definitions.md)。
 
-## Importing host packages
+## 导入宿主包
 
-A plugin imports from the published `@pascal-app/*` packages — same surface the built-ins use, peer-dependency-style:
+插件从已发布的 `@pascal-app/*` 包导入 — 与内置相同的表面，peer-dependency 风格：
 
 ```ts
 // Schemas, types, registry types
@@ -73,9 +73,9 @@ import { useNodeEvents, NodeRenderer } from '@pascal-app/viewer'
 import { useDragAction, EDITOR_LAYER } from '@pascal-app/editor'
 ```
 
-The packages are **peer dependencies**, not normal dependencies — the host app owns the version. A plugin that pins its own copy of `@pascal-app/core` would create two registries and silently fail. (npm peer-dep resolution catches this at install time.)
+包是 **peer dependencies**，非普通 dependencies — 宿主应用拥有版本。插件若固定自己的 `@pascal-app/core` 副本会创建两个注册表并静默失败。（npm peer-dep 解析在安装时捕获。）
 
-## Lifecycle
+## 生命周期
 
 ```mermaid
 graph TD
@@ -85,13 +85,13 @@ graph TD
   LoadEach --> Ready["Registry frozen for the session"]
 ```
 
-`loadPlugin` is **add-only** for v1. Hot-removing a kind would require tearing down every mounted instance in the scene — out of scope. Plugins are loaded once at boot.
+v1 中 `loadPlugin` **仅追加**。热移除 kind 需要拆除场景中每个已挂载实例 — 超出范围。插件在启动时加载一次。
 
-`registerNode` throws on duplicate `kind`, so two plugins shipping a `kind: 'couch'` is a startup-time error, not a silent overwrite.
+`registerNode` 在重复 `kind` 时抛错，因此两个插件都交付 `kind: 'couch'` 是启动时错误，而非静默覆盖。
 
-## Discovery: `setPluginDiscovery`
+## 发现：`setPluginDiscovery`
 
-The host calls `discoverPlugins()` after the built-in plugin loads. The default implementation returns `[]`. Apps that ship external plugins replace it before the bootstrap module evaluates:
+宿主在内置插件加载后调用 `discoverPlugins()`。默认实现返回 `[]`。交付外部插件的应用在引导模块求值**之前**替换它：
 
 ```ts
 // In app boot, BEFORE `import './pascal-bootstrap'`
@@ -108,11 +108,11 @@ setPluginDiscovery(async () => {
 })
 ```
 
-`setPluginDiscovery` is global. Calling it twice silently overwrites — order with the bootstrap import matters.
+`setPluginDiscovery` 是全局的。调用两次会静默覆盖 — 与 bootstrap import 的顺序很重要。
 
-## Host panels and project installation
+## 宿主面板与项目安装
 
-The core `Plugin` manifest remains renderer-agnostic. A plugin that also ships editor UI exports an `EditorHostPanel` separately:
+核心 `Plugin` 清单与渲染器无关。同时交付编辑器 UI 的插件单独导出 `EditorHostPanel`：
 
 ```ts
 import type { EditorHostPanel } from '@pascal-app/editor'
@@ -132,36 +132,36 @@ export const myHostPanel: EditorHostPanel = {
 }
 ```
 
-The host registers that panel with `registerEditorHostPanel`. Registered plugins appear in the Plugins sidebar, while the scene graph's `installedPlugins: string[]` controls which plugin panels appear in that project's icon rail. `defaultInstalled: true` opts a first-party plugin into legacy and newly created projects; Nature uses this today.
+宿主用 `registerEditorHostPanel` 注册该面板。已注册插件出现在 Plugins 侧栏；场景图的 `installedPlugins: string[]` 控制哪些插件面板出现在项目图标轨。`defaultInstalled: true` 使第一方插件进入旧项目与新创建项目；Nature 今日使用此选项。
 
-Install/uninstall is a project-level visibility operation. Plugin code and node definitions stay loaded for the browser session because `loadPlugin` is add-only, but an uninstalled plugin's panel, placement UI, renderers, systems, and floor-plan output are disabled. Existing plugin nodes remain serialized in the scene graph and become visible again when the plugin is reinstalled; uninstall never deletes project data.
+安装/卸载是项目级可见性操作。插件代码与节点定义在浏览器会话中保持加载（`loadPlugin` 仅追加），但未安装插件的面板、放置 UI、渲染器、系统与平面图输出被禁用。已有插件节点仍序列化在场景图中，重新安装后再次可见；卸载从不删除项目数据。
 
-`creator` and `pluginUrl` are optional manager metadata. Selecting a plugin in the Plugins sidebar opens its detail page, where the host shows this metadata and the project install/uninstall control.
+`creator` 与 `pluginUrl` 为可选管理元数据。在 Plugins 侧栏选择插件会打开其详情页，宿主显示该元数据与项目安装/卸载控件。
 
-Host panels mount lazily inside an error boundary. Use host CSS variables, keep CSS scoped to the plugin, and do not write global styles.
+宿主面板在错误边界内懒加载挂载。使用宿主 CSS 变量，CSS 限定在插件内，不要写全局样式。
 
-## Versioning
+## 版本
 
-`apiVersion: 1` covers the surface above. The host bumps the major when it removes or changes the shape of an existing field. New optional fields don't bump. The plan is to keep additions backwards-compatible as long as possible — the bump is the escape hatch, not the default.
+`apiVersion: 1` 覆盖上述表面。宿主在移除或改变已有字段形状时 bump major。新可选字段不 bump。计划尽可能保持追加向后兼容 — bump 是逃生舱，非默认。
 
-A plugin's own data versioning is `schemaVersion` on each `NodeDefinition`. The host doesn't migrate; the plugin's `migrate(node, fromVersion)` (future) handles its own legacy persisted nodes.
+插件自身数据版本是各 `NodeDefinition` 上的 `schemaVersion`。宿主不迁移；插件的 `migrate(node, fromVersion)`（未来）处理自己的遗留持久化节点。
 
-## What's *not* a plugin contribution (yet)
+## 尚非插件贡献（目前）
 
-- **Materials** — there's no `plugin.materials` slot. Use `createMaterial` from `@pascal-app/viewer` inside your `def.renderer` / `def.system`.
-- **Floor-plan primitives** — the `FloorplanGeometry` union is host-owned. To draw something the union can't express, fall back to `def.renderer` and render through a different 2D mount (or open an issue).
-- **Panels / sidebar UI in the core manifest** — host-specific. Export an `EditorHostPanel` separately for hosts that use `@pascal-app/editor`.
-- **Stores** — plugins create their own Zustand stores; they don't extend `useScene`, `useEditor`, or `useViewer`. Host stores are not part of the v1 plugin surface.
-- **Routes / pages** — plugins are visualisation + interaction code, not full app surfaces. Hosting a settings page belongs to the app.
+- **材质** — 无 `plugin.materials` 槽位。在 `def.renderer` / `def.system` 内使用 `@pascal-app/viewer` 的 `createMaterial`。
+- **平面图基元** — `FloorplanGeometry` 联合由宿主拥有。要绘制联合无法表达的内容，回退到 `def.renderer` 并通过其他 2D 挂载渲染（或提 issue）。
+- **核心清单中的面板/侧栏 UI** — 宿主专用。对使用 `@pascal-app/editor` 的宿主单独导出 `EditorHostPanel`。
+- **Store** — 插件创建自己的 Zustand store；不扩展 `useScene`、`useEditor` 或 `useViewer`。宿主 store 不是 v1 插件表面的一部分。
+- **路由/页面** — 插件是可视化与交互代码，非完整应用表面。托管设置页属于应用。
 
-The boundary stays narrow on purpose so the contract is shippable. Each "not yet" item is a plan, not a "never."
+边界有意保持狭窄以便契约可交付。每个「尚未」项是计划，非「永不」。
 
-## Testing your plugin
+## 测试插件
 
-`@pascal-app/nodes` is the built-in reference implementation, and [`pascalorg/plugin-trees`](https://github.com/pascalorg/plugin-trees) is the standalone example. To test locally:
+`@pascal-app/nodes` 是内置参考实现。本地测试：
 
-1. Build your plugin as a normal npm package with `@pascal-app/*` as peerDependencies.
-2. In a host app that consumes your built-ins (`apps/editor` is the easiest target), wire `setPluginDiscovery` to return your plugin.
-3. The dev-mode `[pascal:registry]` console log shows the loaded plugin id + node count — that's the verification anchor.
+1. 将插件构建为普通 npm 包，`@pascal-app/*` 作为 peerDependencies。
+2. 在消费内置的应用（`apps/editor` 最易）中，用 `setPluginDiscovery` 返回你的插件。
+3. 开发模式 `[pascal:registry]` 控制台日志显示已加载插件 id + 节点数 — 即验证锚点。
 
-The host's own parity test (`packages/nodes/src/index.test.ts`) asserts every `AnyNode` discriminator has a registered kind. Plugin-contributed kinds don't participate in that test (they're not in `AnyNode`); add an equivalent test on your own side if you maintain a hand-typed union elsewhere.
+宿主自身 parity 测试（`packages/nodes/src/index.test.ts`）断言每个 `AnyNode` 判别式有已注册 kind。插件贡献的 kind 不参与该测试（不在 `AnyNode` 中）；若在其他处维护手写联合，请自行添加等价测试。

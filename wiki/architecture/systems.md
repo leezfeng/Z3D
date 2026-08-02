@@ -1,46 +1,46 @@
-# Systems
+# 系统（Systems）
 
-*Core and viewer systems architecture.*
+*核心与查看器系统架构。*
 
-Applies to: `packages/core/src/systems/**`, `packages/viewer/src/systems/**`.
+适用范围：`packages/core/src/systems/**`、`packages/viewer/src/systems/**`。
 
-Systems own business logic, geometry generation, and constraints. They run in the Three.js frame loop and are never rendered directly.
+系统负责业务逻辑、几何生成与约束。在 Three.js 帧循环中运行，本身不直接渲染。
 
-> **For registry-driven kinds, prefer no per-kind system.** If your kind's only job is "rebuild geometry on dirty", set `def.geometry` and let the framework's `<GeometrySystem>` handle the rebuild loop. Per-kind systems remain for *extra* responsibilities — animations, cross-kind dirty cascades, named-mesh material poking. See [node-definitions.md](node-definitions.md).
+> **注册表驱动的节点类型优先不设每类 system。** 若仅需「脏时重建几何」，设 `def.geometry` 由框架 `<GeometrySystem>` 处理。每类 system 用于*额外*职责：动画、跨类脏级联、命名 mesh 材质等。见 [node-definitions.md](node-definitions.md)。
 
-## Two Kinds of Systems
+## 两类系统
 
-### Core Systems — `packages/core/src/systems/`
+### 核心系统 — `packages/core/src/systems/`
 
-Pure logic: no rendering, no Three.js objects. They read nodes from `useScene`, compute derived values (geometry, constraints), and write results back.
+纯逻辑：无渲染、无 Three.js 对象。从 `useScene` 读节点，计算派生值（几何、约束）并写回。
 
-| System | Responsibility |
+| 系统 | 职责 |
 |---|---|
-| `WallSystem` | Wall mitering, corner joints |
-| `CeilingSystem` | Polygon-based ceiling generation |
-| `RoofSystem` | Pitched roof shape |
-| `DoorSystem` | Placement constraints on walls |
-| `WindowSystem` | Placement constraints on walls |
-| `ItemSystem` | Item transforms, collision |
+| `WallSystem` | 墙斜接、转角 |
+| `CeilingSystem` | 多边形顶棚生成 |
+| `RoofSystem` | 坡屋顶形状 |
+| `DoorSystem` | 墙上放置约束 |
+| `WindowSystem` | 墙上放置约束 |
+| `ItemSystem` | 物品变换、碰撞 |
 
-Slab geometry has no dedicated system: it renders through the registry `def.geometry` (`packages/nodes/src/slab/geometry.ts`, calling the pure generators in `packages/viewer/src/systems/slab/slab-system.tsx`) with a small `def.system` for dirty tracking.
+楼板几何无独立 system：通过注册表 `def.geometry`（`packages/nodes/src/slab/geometry.ts`，调用 `packages/viewer/src/systems/slab/slab-system.tsx` 中纯生成器）渲染，辅以小型 `def.system` 做脏跟踪。
 
-### Viewer Systems — `packages/viewer/src/systems/`
+### 查看器系统 — `packages/viewer/src/systems/`
 
-Access Three.js objects (via `useRegistry`) and manage rendering side-effects.
+通过 `useRegistry` 访问 Three.js 对象，管理渲染副作用。
 
-| System | Responsibility |
+| 系统 | 职责 |
 |---|---|
-| `LevelSystem` | Stacked / exploded / solo / manual level positions |
-| `WallCutout` | Cuts door/window holes in wall geometry |
-| `ZoneSystem` | Zone display and label placement |
-| `InteractiveSystem` | Item toggles and sliders in the scene |
-| `GuideSystem` | Temporary helper geometry |
-| `ScanSystem` | Point cloud rendering |
+| `LevelSystem` | 堆叠 / 展开 / 单层 / 手动楼层位置 |
+| `WallCutout` | 墙几何上门窗洞 |
+| `ZoneSystem` | 区域显示与标签位置 |
+| `InteractiveSystem` | 场景中物品开关与滑块 |
+| `GuideSystem` | 临时辅助几何 |
+| `ScanSystem` | 点云渲染 |
 
-## Pattern
+## 模式
 
-Systems are React components that render nothing (`return null`) and use `useFrame` for per-frame logic.
+系统为不渲染的 React 组件（`return null`），用 `useFrame` 做每帧逻辑。
 
 ```tsx
 // packages/core/src/systems/my-system.tsx
@@ -51,43 +51,42 @@ export function MySystem() {
   const nodes = useScene(s => s.nodes)
 
   useFrame(() => {
-    // compute and write back derived state
+    // 计算并写回派生状态
   })
 
   return null
 }
 ```
 
-Core and viewer systems are mounted inside `<Viewer>` alongside renderers. See `packages/viewer/src/components/viewer/index.tsx` for the mount order.
+核心与查看器系统挂载在 `<Viewer>` 内与渲染器并列。挂载顺序见 `packages/viewer/src/components/viewer/index.tsx`。
 
-**Systems are a customization point.** Any consumer of `<Viewer>` — the editor app, an embed, a read-only preview — can inject its own systems as children. This is how editor-specific behaviour (space detection, tool feedback) is added without touching the viewer package.
+**系统是可扩展点。** `<Viewer>` 的消费者（编辑器、嵌入、只读预览）可将自有系统作为 children 注入，从而在不动 viewer 包的情况下添加编辑器行为。
 
-## Rules
+## 规则
 
-- **Core systems must not import Three.js** — they work with plain data.
-- **Viewer systems must not contain business logic** — delegate to core if the rule is domain-level.
-- **Never duplicate logic** between a system and a renderer — if the renderer needs it, the system should compute and store it, and the renderer reads the result.
-- Systems should be **idempotent**: given the same nodes, they produce the same output.
-- Mark nodes as `dirty` in the scene store to signal that a system should re-run. Avoid running expensive logic every frame without a dirty check.
+- **核心系统不得导入 Three.js** — 仅处理纯数据。
+- **查看器系统不得含业务逻辑** — 领域规则委托给 core。
+- **禁止在 system 与 renderer 间重复逻辑** — renderer 需要时由 system 计算存储，renderer 读取结果。
+- 系统应**幂等**：相同节点产生相同输出。
+- 在场景仓库标记 `dirty` 触发重算；无脏检查时每帧跑昂贵逻辑。
 
-## Adding a New System
+## 新增系统
 
-1. Decide the scope:
-   - **Domain logic** → `packages/core/src/systems/`
-   - **Viewer rendering side-effect** → `packages/viewer/src/systems/` — mount in `packages/viewer/src/components/viewer/index.tsx`
-   - **Editor-specific or integration-specific** → keep it in the consuming app (e.g. `apps/editor/components/systems/`) and inject it as a child of `<Viewer>`
+1. 确定范围：
+   - **领域逻辑** → `packages/core/src/systems/`
+   - **查看器渲染副作用** → `packages/viewer/src/systems/`，挂载于 `packages/viewer/src/components/viewer/index.tsx`
+   - **编辑器或集成专用** → 消费应用内（如 `apps/editor/components/systems/`），作为 `<Viewer>` 子节点注入
 
-2. Create `<name>-system.tsx` in the appropriate directory.
+2. 在对应目录创建 `<name>-system.tsx`。
 
-3. Mount it in the right place:
-   - Viewer-internal systems go in `packages/viewer/src/components/viewer/index.tsx`
-   - App-specific systems are injected as children from outside:
+3. 正确挂载：
+   - 查看器内部系统在 `packages/viewer/src/components/viewer/index.tsx`
+   - 应用专用系统从外部注入：
      ```tsx
-     // apps/editor — editor injects its own systems without modifying the viewer
      <Viewer>
        <MyEditorSystem />
        <ToolManager />
      </Viewer>
      ```
 
-4. **Mount order matters.** Most viewer systems run *after* renderers in the JSX tree — they consume `sceneRegistry` data that renderers populate on mount. Only place a system before renderers if it explicitly does not read the registry.
+4. **挂载顺序重要。** 多数查看器系统在 JSX 树上位于渲染器*之后* — 消费渲染器挂载时填入的 `sceneRegistry`。仅当 system 不读注册表时才放在渲染器之前。

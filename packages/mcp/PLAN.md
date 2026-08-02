@@ -1,3 +1,7 @@
+# @pascal-app/mcp — 实现计划（摘要）
+
+> **中文摘要**：新增 `packages/mcp`，通过 MCP 暴露场景图；Node 下禁止从 `@pascal-app/core` 主入口导入，须用子路径；桥接 spike 已验证 undo/redo。完整英文任务分解见同文件下文。
+
 # @pascal-app/mcp — Implementation Plan
 
 > This document is the contract for the 8-agent parallel build. All subagents MUST read it before writing code. Deviations require an entry in `CROSS_CUTTING.md`.

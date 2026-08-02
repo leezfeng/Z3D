@@ -1,71 +1,68 @@
-# Scene Registry
+# 场景注册表（Scene Registry）
 
-*Mapping node IDs to live `THREE.Object3D` instances.*
+*节点 ID 与 live `THREE.Object3D` 的映射。*
 
-Applies to: `packages/core/src/hooks/scene-registry/**`, `packages/viewer/**`.
+适用范围：`packages/core/src/hooks/scene-registry/**`、`packages/viewer/**`。
 
-The scene registry is a global, mutable map that links node IDs to their live `THREE.Object3D` instances. It avoids tree traversal and lets systems and selection managers do O(1) lookups.
+场景注册表为全局可变 Map，将节点 ID 链接到 live `THREE.Object3D`，避免树遍历，供系统与选择管理器 O(1) 查找。
 
-**Source**: `packages/core/src/hooks/scene-registry/scene-registry.ts`
+**源码**：`packages/core/src/hooks/scene-registry/scene-registry.ts`
 
-## Structure
+## 结构
 
 ```ts
 export const sceneRegistry = {
-  nodes: new Map<string, THREE.Object3D>(),   // id → Object3D
+  nodes: new Map<string, THREE.Object3D>(),
   byType: {
     wall: new Set<string>(),
     slab: new Set<string>(),
     item: new Set<string>(),
-    // … one Set per node type
+    // 每类节点一个 Set
   },
 }
 ```
 
-`nodes` is the primary lookup. `byType` lets systems iterate all objects of one type without scanning the whole map.
+`nodes` 为主查找表。`byType` 让系统按类型迭代而无需扫描全表。
 
-## Registering in a Renderer
+## 在渲染器中注册
 
-Every renderer must call `useRegistry` with a `ref` to its root mesh or group. Registration is synchronous (`useLayoutEffect`) so it's available before the first paint.
+每个渲染器须对根 mesh/group 的 `ref` 调用 `useRegistry`。注册同步（`useLayoutEffect`），首帧绘制前可用。
 
 ```tsx
 import { useRegistry } from '@pascal-app/core'
 
 export function WallRenderer({ node }: { node: WallNode }) {
   const ref = useRef<Mesh>(null!)
-  useRegistry(node.id, 'wall', ref)   // ← required in every renderer
+  useRegistry(node.id, 'wall', ref)
 
   return <mesh ref={ref} … />
 }
 ```
 
-The hook handles both registration on mount and cleanup on unmount automatically.
+挂载时注册、卸载时清理由 hook 自动处理。
 
-## Looking Up Objects
+## 查找对象
 
-Anywhere outside the renderer — in systems, selection managers, export logic:
+在 renderer 外 — 系统、选择管理器、导出逻辑：
 
 ```ts
-// Single lookup
 const obj = sceneRegistry.nodes.get(nodeId)
-if (obj) { /* use obj */ }
 
-// Iterate all walls
 for (const id of sceneRegistry.byType.wall) {
   const obj = sceneRegistry.nodes.get(id)
 }
 ```
 
-## Rules
+## 规则
 
-- **One registration per node ID.** If a renderer spawns multiple meshes, register the outermost group (the one that represents the node).
-- **Never hold a stale reference.** Always read from `sceneRegistry.nodes.get(id)` at the time you need it — don't cache the result across frames.
-- **Don't mutate the registry manually.** Only `useRegistry` should add/remove entries. Systems and selection managers are read-only consumers.
-- **Core systems must not use the registry.** They work with plain node data. Only viewer systems and selection managers may do Three.js object lookups.
+- **每个节点 ID 仅注册一次。** 多 mesh 时注册最外层 group。
+- **勿持有陈旧引用。** 用时从 `sceneRegistry.nodes.get(id)` 读取，勿跨帧缓存。
+- **禁止手动改注册表。** 仅 `useRegistry` 增删。系统与选择管理器只读。
+- **核心系统不得使用注册表。** 仅处理节点数据。仅查看器系统与选择管理器可做 Three.js 查找。
 
-## Outliner Sync
+## 大纲同步
 
-The `outliner` in `useViewer` holds live `Object3D[]` arrays used by the post-processing outline pass. Selection managers sync them imperatively for performance (array mutation rather than new allocations):
+`useViewer` 中的 `outliner` 持有 live `Object3D[]` 供后期描边。选择管理器为性能 imperative 同步（数组变异而非新分配）：
 
 ```ts
 outliner.selectedObjects.length = 0
@@ -75,4 +72,4 @@ for (const id of selection.selectedIds) {
 }
 ```
 
-See `packages/viewer/src/components/viewer/selection-manager.tsx` for the full sync pattern.
+完整模式见 `packages/viewer/src/components/viewer/selection-manager.tsx`。

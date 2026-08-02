@@ -1,89 +1,25 @@
-# IFC Test Files
+# IFC 测试文件
 
-This directory contains 10 real-world IFC (Industry Foundation Classes) files for testing the IFC to Pascal converter. All files are from open-source repositories and represent actual BIM models exported from professional software like Revit, ArchiCAD, and other authoring tools.
+本目录存放小型 IFC（Industry Foundation Classes）示例，用于本地测试转换器。文件来自开源社区，为各类 BIM 软件导出的实际模型。
 
-## Files
+大型示例在运行时从配置的公共存储拉取（见应用 README 中的 `NEXT_PUBLIC_IFC_EXAMPLES_BASE_URL`）；本目录仅提交体积较小的文件。
 
-### 01-duplex.ifc (1.2 MB)
-- **Source**: [xeokit-sdk](https://github.com/xeokit/xeokit-sdk/tree/master/assets/models/ifc)
-- **Description**: Duplex apartment model (IFC 2x3)
-- **Created**: 2015-11-12
-- **Software**: IFC Tools Project - IFC2x3 Java Toolbox
-- **Use Case**: Residential building, multi-level apartment
+## 本目录已包含的文件
 
-### 02-schependomlaan.ifc (47 MB)
-- **Source**: [xeokit-sdk](https://github.com/xeokit/xeokit-sdk/tree/master/assets/models/ifc) / buildingSMART Sample Files
-- **Description**: "10 Appartementen Schependomlaan" - Large Dutch apartment complex
-- **Use Case**: Large-scale residential building, complex spatial hierarchy
-- **Note**: One of the most widely used IFC test files in the community
+### 01-duplex.ifc
+- **来源**：[xeokit-sdk](https://github.com/xeokit/xeokit-sdk/tree/master/assets/models/ifc)
+- **说明**：复式公寓模型（IFC 2x3）
+- **用途**：住宅、多层公寓
 
-### 03-rac-sample-project.ifc (43 MB)
-- **Source**: [xeokit-sdk](https://github.com/xeokit/xeokit-sdk/tree/master/assets/models/ifc)
-- **Description**: RAC (Revit Architecture) Advanced Sample Project
-- **Software**: Autodesk Revit
-- **Use Case**: Large commercial/office building with detailed architectural elements
+### 04-ifc-open-house.ifc
+- **来源**：[xeokit-sdk](https://github.com/xeokit/xeokit-sdk/tree/master/assets/models/ifc)
+- **说明**：IFC Open House（IFC4）
+- **用途**：小型住宅、IFC4 格式示例
 
-### 04-ifc-open-house.ifc (111 KB)
-- **Source**: [xeokit-sdk](https://github.com/xeokit/xeokit-sdk/tree/master/assets/models/ifc)
-- **Description**: IFC Open House (IFC4 schema)
-- **Use Case**: Small residential building, IFC4 format example
+## 使用说明
 
-### 05-paris-ground-floor.ifc (3.9 MB)
-- **Source**: [xeokit-sdk](https://github.com/xeokit/xeokit-sdk/tree/master/assets/models/ifc)
-- **Description**: 19 rue Marc Antoine Petit - Ground floor, Paris building
-- **Use Case**: European architectural model, single floor representation
+这些文件仅用于开发与回归测试。大文件加载较慢；建议在转换器 UI 的示例列表中选择，而非一次性拖入大量文件。
 
-### 06-sample-castle.ifc (47 MB)
-- **Source**: [youshengCode/IfcSampleFiles](https://github.com/youshengCode/IfcSampleFiles)
-- **Description**: Sample Castle (IFC 2x3)
-- **Use Case**: Historic/complex architectural geometry, demonstration model
+## 许可
 
-### 07-revit-architectural.ifc (13 MB)
-- **Source**: [youshengCode/IfcSampleFiles](https://github.com/youshengCode/IfcSampleFiles)
-- **Description**: Revit Architectural model (IFC4)
-- **Software**: Autodesk Revit
-- **Use Case**: Architectural discipline model from Revit
-
-### 08-revit-mep.ifc (28 MB)
-- **Source**: [youshengCode/IfcSampleFiles](https://github.com/youshengCode/IfcSampleFiles)
-- **Description**: Revit MEP (Mechanical, Electrical, Plumbing) model (IFC4)
-- **Software**: Autodesk Revit MEP
-- **Use Case**: Building systems - HVAC, electrical, plumbing elements
-
-### 09-revit-structural.ifc (11 MB)
-- **Source**: [youshengCode/IfcSampleFiles](https://github.com/youshengCode/IfcSampleFiles)
-- **Description**: Revit Structural model (IFC4)
-- **Software**: Autodesk Revit Structure
-- **Use Case**: Structural engineering discipline - beams, columns, foundations
-
-### 10-sample-house.ifc (2.2 MB)
-- **Source**: [youshengCode/IfcSampleFiles](https://github.com/youshengCode/IfcSampleFiles)
-- **Description**: Sample House (IFC4)
-- **Use Case**: Residential building, complete house model with multiple building elements
-
-## Schema Versions
-
-- **IFC 2x3**: Files 01, 02, 06 (widely used, mature standard)
-- **IFC4**: Files 03, 04, 07, 08, 09, 10 (newer standard with enhanced capabilities)
-
-## Testing Coverage
-
-These files cover:
-- **Building Types**: Residential (apartments, houses), Commercial (office buildings), Historic (castle)
-- **Disciplines**: Architecture, MEP (mechanical/electrical/plumbing), Structural
-- **Software Sources**: Autodesk Revit, IFC Tools, various BIM authoring tools
-- **Complexity**: From simple houses (111 KB) to large complexes (47 MB)
-- **Geographic Origins**: European (Netherlands, France) and International models
-
-## License
-
-All files are from open-source repositories and are used for testing purposes. Original licenses apply:
-- xeokit-sdk: [GPL-3.0 License](https://github.com/xeokit/xeokit-sdk/blob/master/LICENSE)
-- youshengCode/IfcSampleFiles: Public repository for testing use
-- buildingSMART samples: Community-provided test files
-
-## References
-
-- [buildingSMART International](https://www.buildingsmart.org/) - IFC standard organization
-- [xeokit](https://xeokit.io/) - Open-source WebGL-based 3D BIM viewer
-- [IFC.js](https://ifcjs.github.io/info/) - JavaScript library for IFC file processing
+各文件遵循其原始开源仓库的许可。使用前请查阅对应来源仓库的许可条款。

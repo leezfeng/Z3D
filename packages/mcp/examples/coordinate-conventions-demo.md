@@ -1,68 +1,26 @@
-# Coordinate-conventions demo
+# 坐标约定演示场景
 
-Companion scene for the **Coordinate conventions** section of
-[`../README.md`](../README.md). Stress-tests every claim that section
-makes against real Pascal-generated geometry, built entirely through the
-MCP API.
+配套 `packages/mcp/README.md` 中**坐标约定**章节。通过 MCP API 构建的几何，用于验证文档中的坐标说明。
 
-## Load it
+## 加载
 
 ```bash
 pascal-mcp --stdio --scene examples/coordinate-conventions-demo.json
 ```
 
-The scene fits in a 50 m × 50 m ground-plane footprint at `level: 0`.
+场景落在 `level: 0` 上约 50 m × 50 m 的地面范围内。
 
-## What's in the scene
+## 场景内容
 
-A flat ground level with four demos, plus a labelled compass at the
-origin so the world axes are unambiguous regardless of which viewport
-you're in.
+1. **轴对齐基准** — 6 m × 4 m 楼板，顶点在世界 (x, z) 与存储 `[x, z]` 一致。
+2. **旋转楼板** — 同上尺寸绕首角旋转 30°，验证第二分量映射为世界 Z。
+3. **L 形对比** — 「页面意图」与「世界结果」并排，说明外部坐标系与编辑器视口旋转差异。
+4. **墙附着门** — `position[0]` 为沿墙米数，非平面坐标。
 
-| Section | What | Why |
-|---|---|---|
-| Reference compass at the origin | 12 m `+X` and `+Z` axis bars with arrowhead tips, short `-X` / `-Z` stubs, an origin marker, plus zone labels naming each component of `[x, z]`. | Establishes which way `+X` and `+Z` actually point in world space, independent of viewport rotation. |
-| **Demo A** at world `(18, 0)` | Axis-aligned 6 m × 4 m rectangle. | Baseline that matches the only example currently in `examples/generate-apartment.md` style (`[0,0] → [10,0]`). |
-| **Demo B** at world `(18, 10)` | The proposed README example, **verbatim**: `polygon: [[0,0],[5.196,3.0],[3.196,6.464],[-2.0,3.464]]` at this offset. | Programmatically verified to be a 6 m × 4 m rectangle whose first edge is heading 30° CCW from `+X` (side lengths 6/4/6/4 m to 4 dp, `AB · AD = 0`, heading = 30.0007°). Confirms the README's worked example produces the geometry it claims. |
-| **Demo C** at world `(0, 22)` and `(10, 22)` | An **L** authored on a north-up page (page-+x right, page-+y up) drawn at half scale and faded; alongside it, the same L pasted into `[x, z]` **uncorrected**, drawn at full scale and vivid. | Makes the external-coordinate gotcha visual: the author's page-+y direction lands on world +Z, which does not correspond to "screen-up" in any of Pascal's viewports. |
-| **Demo D** at world `(22, 22)` and `(32, 22)` | Same pairing for the L with its second coordinate reflected (`z → 5 − z`) before paste. | Makes plain that z-reflection only "corrects" a true mirror; Pascal's viewports apply a *rotation*, so the reflection produces a mirror-image of Demo C rather than a page-correct L. |
-| Takeaway band on the south edge | Short labels summarising the convention. | Self-documenting; readable in any viewport without an external README. |
+## 验证步骤
 
-## What it confirms
+1. 加载 JSON 后调用 `get_scene` 核对 `slab.polygon` 顶点。
+2. 在浏览器查看器中打开同场景（若已导入）对比朝向。
+3. 程序化创建几何时，用参考图锚点校验旋转/反射后再批量放置。
 
-Open the scene in Pascal (or render it from the JSON) and you can read
-each claim directly off the geometry:
-
-1. **`[x, z] → world (x, 0, z)` is exact, no sign flip.** Demo A and
-   Demo B both sit flat on the floor at Y = 0; their polygon vertices
-   round-trip through `save_scene` / `get_scene` byte-identical to what
-   was authored (graph hash matches, see `validate_scene` output).
-
-2. **Demo B is the rectangle the README says it is.** A simple analytic
-   check on its 4 vertices yields side lengths 6, 4, 6, 4 m (to 4 dp)
-   with the first edge at 30.0007° from +X and perpendicular adjacent
-   edges. No rendering required.
-
-3. **External page coordinates *rotate* (not mirror) when pasted as
-   `[x, z]` and viewed in Pascal.** Inspecting Demo C in the 2-D plan
-   panel: the page-up L lands rotated 90° clockwise, so the author's
-   "stem-up, foot-bottom-right" reads as "stem-on-right, foot-along-top"
-   on screen. Inspecting Demo D right next to it: the z-reflected
-   variant lands as the *mirror* of Demo C — neither matches a
-   page-correct L. That demonstrates why "reflect across the axis" is
-   the wrong corrective for an issue that is, in this viewport, a
-   rotation.
-
-4. **The 3-D "top-down" snap is offset 45° from world axes by default.**
-   Viewing the scene in 3-D and snapping to top-down from the default
-   iso camera shows the rectangular site polygon as a *diamond* (its
-   long edges are diagonals on screen, not axis-aligned). That's the
-   camera's "up" vector being inherited from the iso start; once you
-   orbit to a true axis-aligned top-down it goes away. The label
-   inviting reviewers to "verify against a guide image" exists for this
-   reason.
-
-## Reproducibility
-
-The canonical demo is the JSON file in this directory; load that file to compare
-the geometry against the notes above.
+详细数学说明见 README 坐标约定章节。

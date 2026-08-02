@@ -1,27 +1,25 @@
-## What does this PR do?
+## 本 PR 做了什么？
 
-<!-- A brief description of the change. Link to a related issue if applicable: Fixes #123 -->
+<!-- 简要说明变更内容。如有关联 issue：Fixes #123 -->
 
-## How to test
+## 如何验证
 
-<!-- Steps for reviewers to verify this change works -->
+<!-- 审查者复现步骤 -->
 
 1. 
 2. 
 3. 
 
-## Screenshots / screen recording
+## 截图 / 录屏
 
 <!--
-🎥 Screen recordings are strongly encouraged for any visual or interactive change.
-Even a quick 15-second clip helps reviewers understand the change far better than screenshots alone.
-
-Drag and drop a video or paste a link here.
+涉及 UI 或交互时强烈建议附录屏。
+可将视频拖入或粘贴链接。
 -->
 
-## Checklist
+## 检查清单
 
-- [ ] I've tested this locally with `bun dev`
-- [ ] My code follows the existing code style (run `bun check` to verify)
-- [ ] I've updated relevant documentation (if applicable)
-- [ ] This PR targets the `main` branch
+- [ ] 已用 `bun dev` 本地验证
+- [ ] 代码风格符合项目约定（`bun check`）
+- [ ] 已更新相关文档（如适用）
+- [ ] 本 PR 目标分支为 `main`

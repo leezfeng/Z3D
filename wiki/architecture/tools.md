@@ -1,26 +1,26 @@
-# Tools
+# 工具
 
-*Editor tools structure in `apps/editor`.*
+*`apps/editor` 中的编辑器工具结构。*
 
-Applies to: `apps/editor/components/tools/**`.
+适用范围：`apps/editor/components/tools/**`。
 
-Tools are React components that capture user input (pointer, keyboard) and translate it into `useScene` mutations. They live exclusively in `apps/editor/components/tools/`.
+工具是捕获用户输入（指针、键盘）并将其翻译为 `useScene` 变更的 React 组件。它们仅存在于 `apps/editor/components/tools/`。
 
-## Lifecycle
+## 生命周期
 
-`ToolManager` reads `useEditor` (phase + mode + tool) and mounts the active tool component. When the tool changes, the old component unmounts, cleaning up any transient state.
+`ToolManager` 读取 `useEditor`（phase + mode + tool）并挂载活跃工具组件。工具切换时旧组件卸载，清理瞬态状态。
 
-See `apps/editor/components/tools/tool-manager.tsx`.
+见 `apps/editor/components/tools/tool-manager.tsx`。
 
-> **What the user is doing right now** is owned by the interaction state machine, not by tool-local flags. A tool that starts a placement / move / handle / reshape / box-select / paint interaction enters it through `useInteractionScope.begin(...)` and leaves through `end()` — see [interaction-scope](interaction-scope.md). Do not add a new `useEditor` flag for a new interaction.
+> **用户当前在做什么**由交互状态机拥有，而非工具局部标志。启动放置/移动/手柄/重塑/框选/涂刷交互的工具通过 `useInteractionScope.begin(...)` 进入，通过 `end()` 离开 — 见 [interaction-scope](interaction-scope.md)。勿为新交互新增 `useEditor` 标志。
 
-## Tool Categories by Phase
+## 按阶段的工具分类
 
 **Site**
-- `site-boundary-editor` — draw/edit property boundary polygon
+- `site-boundary-editor` — 绘制/编辑用地边界多边形
 
 **Structure**
-- `wall-tool` — draw walls segment by segment
+- `wall-tool` — 逐段绘制墙
 - `slab-tool` + `slab-boundary-editor` + `slab-hole-editor`
 - `ceiling-tool` + `ceiling-boundary-editor` + `ceiling-hole-editor`
 - `roof-tool`
@@ -30,13 +30,13 @@ See `apps/editor/components/tools/tool-manager.tsx`.
 - `zone-tool` + `zone-boundary-editor`
 
 **Furnish**
-- `item-tool` — place furniture
+- `item-tool` — 放置家具
 
-**Shared utilities**
-- `polygon-editor` — reusable boundary/hole editing logic
-- `cursor-sphere` — 3D cursor visualisation
+**共享工具**
+- `polygon-editor` — 可复用边界/洞编辑逻辑
+- `cursor-sphere` — 3D 光标可视化
 
-## Pattern
+## 模式
 
 ```tsx
 // apps/editor/components/tools/my-tool/index.tsx
@@ -58,151 +58,119 @@ export function MyTool() {
 }
 ```
 
-## Rules
+## 规则
 
-- **Tools mutate `useScene` for committed changes and `useLiveTransforms` for ephemeral drag state.** A tool's end-of-interaction write (click-to-commit, release-to-commit) goes to `useScene` and is captured in undo history. Per-mouse-move previews go to `useLiveTransforms` so history and subscribers aren't spammed.
-- **Live-drag exception for direct mesh transforms.** During an active drag a tool may apply a transform offset directly to `sceneRegistry.nodes.get(id).position`/`rotation`/`scale` *when and only when* the same offset is mirrored into `useLiveTransforms` for that node. This exception exists because the 3D renderers don't reconcile `useLiveTransforms` onto `mesh.position` yet; once a `LiveTransformSystem` does that, this exception goes away. Conditions:
-  - The mesh offset must mirror the `useLiveTransforms` entry (**same exact value**, not "same conceptual translation"), so anything reading `useLiveTransforms` sees the same preview as the 3D view. `ParametricNodeRenderer` (used for every kind that ships `def.geometry`) binds `<group position={liveTransform.position}>` via React — every Zustand notification re-renders and reconciles the group's position back to whatever value `useLiveTransforms` holds. If `mesh.position.set(delta)` and `useLiveTransforms.set({ position: someOtherValue })` disagree, the two writes fight every frame and the user sees jitter during the drag.
-  - **For position-based kinds (spawn / item / column)**: the `position` field on the node IS the group's local-frame position, so `useLiveTransforms.position` should hold the live world position of the node (matches the eventual `scene.update`).
-  - **For polygon-based kinds (slab / fence / ceiling / wall)**: the node has no `position` field — the canonical group position is `[0,0,0]` with geometry built in level-local coords. `useLiveTransforms.position` must hold the **delta** the tool wants to translate by (`[deltaX, 0, deltaZ]`), not the world location of the polygon's center. The cursor sphere position (which IS the translated polygon center) is tracked separately via React `useState`, not `useLiveTransforms`.
-  - The offset must be cleared on tool unmount, cancel, *and* commit — both `mesh.position.set(0, 0, 0)` and `useLiveTransforms.clear(id)`.
-  - The tool must not generate or mutate geometry in this path — only transform writes. Geometry generation still belongs in a core system.
-- **No business logic in tools** — delegate geometry/constraint rules to core systems.
-- **Snapping is mode-driven, not a held-Shift bypass.** Placement, move, rotate, resize,
-  endpoint drag, and handle drag are guided building — grid/object snapping, canonical angle
-  increments, alignment guides, distance feedback — but the active behaviour is an explicit,
-  always-visible, **per-context** mode (the contextual HUD chip), not a hidden held key:
-  - **Shift (tap)** cycles the snapping mode for the active context (`wall` grid/lines/angles/off ·
-    `item` lines/grid/off · `polygon` grid/lines/off — one persisted mode per context).
-  - **Alt (hold)** is force / free: commit the raw cursor past snap *and* past an invalid /
-    colliding drop. It is the only momentary "bypass" key (plus the vertical-riser carve-out for MEP runs).
-  - **Ctrl (tap)** cycles the grid step.
-  - Read snapping through the single path — `isGridSnapActive()` / `isMagneticSnapActive()` /
-    `isAngleSnapActive()` (`store/use-editor`), which resolve the active mode from the interaction
-    scope via `getActiveSnapContext()`. **Never** read `event.shiftKey` / `event.nativeEvent.shiftKey` /
-    `modifiers.shiftKey` to bypass snapping, and never apply a grid step that isn't gated on
-    `isGridSnapActive()` (`const step = isGridSnapActive() ? gridSnapStep : 0`). A snappable kind declares
-    `NodeDefinition.snapProfile` (`'item' | 'structural'`) so its context, mode-set, and chip fall out
-    with no per-kind switch. The contextual HUD renders the snapping chip for **any** tool that resolves
-    to a snap context — `helper-manager` gates the generic `RegisteredToolHelper` on `snapContext` (or
-    `continuationContext`), not on the presence of hand-written `def.toolHints`, so a snappable draft tool
-    with no bespoke hints (e.g. `zone`) still advertises the Shift = cycle control it already honors. See
-    [interaction-scope](interaction-scope.md) § "Snapping mode & modifiers" and `lib/snapping-mode.ts`.
-  - **Sanctioned exception — wall connect snap.** Wall drafting keeps a tight, mode-independent
-    "connect" snap so a room can still close in the non-magnetic modes (`grid` / `angles` / `off`):
-    within `WALL_CONNECT_SNAP_RADIUS` (0.05 m, `components/tools/wall/wall-snap-geometry.ts`) of an
-    existing wall's endpoint / midpoint / crossing / body, the drafted point sticks onto it (and the
-    beacon shows). This is *connectivity*, not alignment — the snap runs from the already
-    mode-positioned point, so grid quantise / angle lock / free placement are respected right up to
-    the wall and only the last few cm stick. It is **not** a Shift bypass and must not be gated on
-    modifiers. See `snapWallDraftPointDetailed` in `components/tools/wall/wall-drafting.ts`.
-- **Constraints and guides can be decoupled.** When a stronger constraint owns the proposal —
-  a wall segment's 45° lock while in `angles` mode — the tool may still publish passive dashed
-  alignment/proximity guides as long as it does not apply the guide snap delta. Use this for chained
-  wall segments: users keep the fast constrained draft but still see proximity feedback for later points.
-- **Vertical structural datums use their own ephemeral guide channel.** Slab, ceiling, wall-base,
-  and fence-base elevation handles resolve same-level structural Y targets through scalar snap
-  callbacks, then publish a short horizontal datum + elevation readout only while exactly aligned.
-  The payload is owner-scoped and cleared through the handle descriptor's `onDragEnd`; it is editor
-  feedback, never a scene node. Do not encode Y datums into the floor-plane XZ alignment store or
-  the wall-opening guide store — their coordinate and lifecycle contracts differ.
-- **Help mirrors the model.** The shortcut dialog and the contextual HUD are part of the interaction
-  contract: they describe the always-visible mode chip + `Alt` = force, **not** a hidden Shift bypass.
-  The HUD is driven by the active interaction scope, so it shows only the current context's controls.
-- **Preview geometry is local** — transient meshes shown while a tool is active live in the tool component, not in the scene store.
-- **Clean up on unmount** — remove any pending/incomplete nodes *and* any live transforms/mesh offsets when the tool unmounts.
-- **Tools must not import from `@pascal-app/viewer`** — use the scene store and core hooks only. `sceneRegistry` is exported from `@pascal-app/core` and is the allowed door into the Three.js graph for the narrow purposes above.
-- Each tool should handle a single, well-scoped interaction. Split complex tools (e.g. "draw + move") into separate components selected by `useEditor`.
+- **工具对已提交变更写 `useScene`，对瞬态拖拽状态写 `useLiveTransforms`。** 工具交互结束写入（点击提交、释放提交）进 `useScene` 并进入撤销历史。每次鼠标移动的预览进 `useLiveTransforms`，以免历史与订阅者被刷屏。
+- **直接 mesh 变换的实时拖拽例外。** 活跃拖拽期间，工具可将变换偏移直接应用到 `sceneRegistry.nodes.get(id).position`/`rotation`/`scale`，*当且仅当*同一偏移镜像到该节点的 `useLiveTransforms`。此例外存在因为 3D 渲染器尚未将 `useLiveTransforms` 调和到 `mesh.position`；一旦 `LiveTransformSystem` 做到，此例外消失。条件：
+  - mesh 偏移必须镜像 `useLiveTransforms` 项（**完全相同值**，非「相同概念平移」），故读 `useLiveTransforms` 的任何人与 3D 视图看到相同预览。`ParametricNodeRenderer`（用于每个交付 `def.geometry` 的 kind）通过 React 绑定 `<group position={liveTransform.position}>` — 每次 Zustand 通知重渲染并将组位置调和回 `useLiveTransforms` 持有的值。若 `mesh.position.set(delta)` 与 `useLiveTransforms.set({ position: someOtherValue })` 不一致，两写入每帧打架，用户拖拽时看到抖动。
+  - **基于位置的 kind（spawn / item / column）**：节点上的 `position` 字段即组局部位置，故 `useLiveTransforms.position` 应持有节点实时世界位置（匹配 eventual `scene.update`）。
+  - **基于多边形的 kind（slab / fence / ceiling / wall）**：节点无 `position` 字段 — 规范组位置为 `[0,0,0]`，几何在层级局部坐标构建。`useLiveTransforms.position` 须持有工具想平移的**增量**（`[deltaX, 0, deltaZ]`），非多边形中心世界位置。光标球位置（即平移后多边形中心）通过 React `useState` 单独跟踪，非 `useLiveTransforms`。
+  - 偏移须在工具卸载、取消*与*提交时清除 — 同时 `mesh.position.set(0, 0, 0)` 与 `useLiveTransforms.clear(id)`。
+  - 工具在此路径不得生成或变更几何 — 仅变换写入。几何生成仍属 core system。
+- **工具中无业务逻辑** — 将几何/约束规则委托给 core systems。
+- **吸附由模式驱动，非按住 Shift 绕过。** 放置、移动、旋转、缩放、端点拖拽与手柄拖拽是引导式建造 — 网格/对象吸附、规范角度增量、对齐引导、距离反馈 — 但活跃行为是显式、始终可见、**按上下文**的模式（上下文 HUD chip），非隐藏按住键：
+  - **Shift（点按）**循环活跃上下文的吸附模式（`wall` grid/lines/angles/off · `item` lines/grid/off · `polygon` grid/lines/off — 每上下文一个持久模式）。
+  - **Alt（按住）**为强制/自由：在吸附*与*无效/碰撞放置之外提交原始光标。它是唯一瞬时「绕过」键（加 MEP 立管竖向例外）。
+  - **Ctrl（点按）**循环网格步进。
+  - 经单一路径读吸附 — `isGridSnapActive()` / `isMagneticSnapActive()` / `isAngleSnapActive()`（`store/use-editor`），从交互 scope 经 `getActiveSnapContext()` 解析活跃模式。**从不**读 `event.shiftKey` / `event.nativeEvent.shiftKey` / `modifiers.shiftKey` 绕过吸附，且从不应用未门控于 `isGridSnapActive()` 的网格步进（`const step = isGridSnapActive() ? gridSnapStep : 0`）。可吸附 kind 声明 `NodeDefinition.snapProfile`（`'item' | 'structural'`），使其上下文、模式集与 chip 无需 per-kind 开关即可得出。上下文 HUD 为**任何**解析到 snap context 的工具渲染吸附 chip — `helper-manager` 在 `snapContext`（或 `continuationContext`）上门控通用 `RegisteredToolHelper`，非手写 `def.toolHints` 是否存在，故无可定制提示的可吸附草稿工具（如 `zone`）仍宣传其已遵守的 Shift = 循环控件。见 [interaction-scope](interaction-scope.md) §「吸附模式与修饰键」与 `lib/snapping-mode.ts`。
+  - **认可例外 — 墙连接吸附。** 墙绘制保留紧密、与模式无关的「连接」吸附，使房间在非磁吸模式（`grid` / `angles` / `off`）仍可闭合：在现有墙端点/中点/交叉/体的 `WALL_CONNECT_SNAP_RADIUS`（0.05 m，`components/tools/wall/wall-snap-geometry.ts`）内，草稿点粘附其上（信标显示）。这是*连通性*，非对齐 — 吸附从已模式定位的点运行，网格量化/角度锁定/自由放置 respected 直至墙，仅最后几厘米粘附。它**不是** Shift 绕过且不得门控于修饰键。见 `components/tools/wall/wall-drafting.ts` 的 `snapWallDraftPointDetailed`。
+- **约束与引导可解耦。** 当更强约束拥有提案时 — 如 `angles` 模式下墙段的 45° 锁 — 工具仍可发布被动虚线对齐/邻近引导，只要不应用引导吸附增量。用于链式墙段：用户保持快速约束草稿，仍看到后续点的邻近反馈。
+- **竖向结构基准使用独立瞬态引导通道。** 楼板、顶棚、墙基与围栏基标高手柄经标量吸附回调解析同层结构 Y 目标，然后仅在完全对齐时发布短水平基准与标高读数。载荷为所有者作用域，经手柄描述符的 `onDragEnd` 清除；它是编辑器反馈，从不是场景节点。勿将 Y 基准编码进平面 XZ 对齐 store 或墙开口引导 store — 其坐标与生命周期契约不同。
+- **帮助镜像模型。** 快捷键对话框与上下文 HUD 是交互契约的一部分：描述始终可见的模式 chip + `Alt` = 强制，**非**隐藏 Shift 绕过。HUD 由活跃交互 scope 驱动，故仅显示当前上下文的控件。
+- **预览几何是局部的** — 工具活跃时显示的瞬态 mesh 在工具组件内，不在场景 store。
+- **卸载时清理** — 移除任何 pending/不完整节点*以及*任何实时变换/mesh 偏移。
+- **工具不得从 `@pascal-app/viewer` 导入** — 仅用场景 store 与 core hooks。`sceneRegistry` 从 `@pascal-app/core` 导出，是进入 Three.js 图的唯一允许门，用于上述狭窄用途。
+- 每个工具应处理单一、范围明确的交互。将复杂工具（如「绘制 + 移动」）拆为 `useEditor` 选择的独立组件。
 
-## Adding a New Tool
+## 添加新工具
 
-1. Create `apps/editor/components/tools/<name>/index.tsx`.
-2. Register the tool in `ToolManager` under the correct phase and mode.
-3. Add the tool identifier to the `useEditor` tool union type.
-4. If the tool requires new node types, add schema + renderer + system first.
+1. 创建 `apps/editor/components/tools/<name>/index.tsx`。
+2. 在 `ToolManager` 的正确 phase 与 mode 下注册工具。
+3. 将工具标识符加入 `useEditor` 工具联合类型。
+4. 若工具需要新节点类型，先添加 schema + renderer + system。
 
-## 2D ↔ 3D behavioral parity (default expectation)
+## 2D ↔ 3D 行为对等（默认期望）
 
-The 2D floor-plan view and the 3D view are two presentations of the **same** edit. Whenever a behavior is applicable to both, it must exist in both — the *mechanism* may differ (a 3D raycast hover vs a plan-space nearest-wall query; a real mesh ghost vs an SVG symbol), but the *felt behavior* should match. When you add or change an interaction in one view, port it to the other in the same change, or write down why it genuinely doesn't apply.
+2D 平面图视图与 3D 视图是**同一**编辑的两种呈现。行为适用于两者时，两者都必须存在 — *机制*可不同（3D 射线悬停 vs 平面空间最近墙查询；真实 mesh 幽灵 vs SVG 符号），但*感受*应匹配。在一视图添加或改变交互时，同一变更中移植到另一视图，或写下为何确实不适用。
 
-Concretely, door/window placement/move keeps these in lockstep across `{door,window}/move-tool.tsx` (3D) and `{door,window}/floorplan-move.ts` (2D):
+具体地，门/窗放置/移动在 `{door,window}/move-tool.tsx`（3D）与 `{door,window}/floorplan-move.ts`（2D）保持以下同步：
 
-- **Snap target**: nearest wall to the true cursor (shared `findClosestWallInPlan` / wall raycast), free-follow off-wall, commit only on a host.
-- **Move SFX**: a soft `sfx:grid-snap` click per grid step while sliding (free-follow plan XZ or on-wall along-X, quantized + deduped so it isn't a machine-gun) and a soft `sfx:item-pick` cue on the floor→wall snap. Both tools carry an identical `tickGridStep` / `tickWallSnap` pair — keep them in sync.
-- **R-flip** facing mid-placement, **Shift** to free snap/alignment (guides stay visible) and force-place over collisions, faithful ghost/symbol, deterministic single-undo commit.
+- **吸附目标**：最近墙到真实光标（共享 `findClosestWallInPlan` / 墙射线），离墙自由跟随，仅在宿主上提交。
+- **移动音效**：滑动时每网格步软 `sfx:grid-snap` 点击（自由跟随平面 XZ 或墙上沿 X，量化且去重以免机关枪）及地面→墙吸附软 `sfx:item-pick` 提示。两工具携带相同 `tickGridStep` / `tickWallSnap` 对 — 保持同步。
+- 放置中 **R 翻转**朝向，**Shift** 释放吸附/对齐（引导仍可见）并强制越过碰撞放置，忠实幽灵/符号，确定性单次撤销提交。
 
-Tells that you've broken parity: a sound/guide/snap that fires in 3D but is silent in 2D (or vice-versa), or a fix landed in one move file but not its sibling. The two move files are deliberately near-mirrors; diff them when in doubt.
+对等破裂迹象：3D 有而 2D 无声（或反之）的音效/引导/吸附，或修复只落在一个 move 文件而非兄弟文件。两 move 文件故意近乎镜像；有疑问时 diff 它们。
 
-## Move coexistence: 2D `FloorplanRegistryMoveOverlay` + legacy 3D mover
+## 移动共存：2D `FloorplanRegistryMoveOverlay` + 遗留 3D mover
 
-While a kind is mid-migration its move can run through two paths at once: the registry-driven 2D `FloorplanRegistryMoveOverlay` (`def.floorplanMoveTarget`) and the legacy 3D mover (e.g. `MoveItemContent`). Both react to `setMovingNode(node)`, both mount, both want to commit. Two pitfalls surfaced and have stable fixes; replicate the patterns when porting another kind to coexist.
+kind 迁移中途时，移动可同时经两路径：注册表驱动 2D `FloorplanRegistryMoveOverlay`（`def.floorplanMoveTarget`）与遗留 3D mover（如 `MoveItemContent`）。两者响应 `setMovingNode(node)`，两者挂载，两者都想提交。两个陷阱已浮现并有稳定修复；移植另一 kind 共存时复制模式。
 
-### Pitfall: the 2D cleanup clobbering the 3D commit
+### 陷阱：2D 清理踩掉 3D 提交
 
-`FloorplanRegistryMoveOverlay` pauses scene history at mount and snapshots the moving node. If the user actually commits in 3D, the 3D path writes new state and clears `movingNode`. The 2D overlay then unmounts — and its cleanup `useEffect` would call `updateNodes(snapshot)`, overwriting the just-committed 3D state with the original.
+`FloorplanRegistryMoveOverlay` 在挂载时暂停场景历史并快照移动节点。若用户实际在 3D 提交，3D 路径写新状态并清除 `movingNode`。2D 叠加随后卸载 — 其清理 `useEffect` 会调用 `updateNodes(snapshot)`，用原始状态覆盖刚提交的 3D 状态。
 
-Fix in `floorplan-registry-move-overlay.tsx`: gate the cleanup revert on a `hasMovedSinceStart` flag that is only set inside `onMove` **after** the `target.closest('[data-floorplan-scene]')` guard. If no 2D apply ever ran, the divergence in scene state must be an external committer's — skip the revert, just resume history. Symptom when missing: items snap back to their pre-drag position / rotation on 3D commit.
+修复在 `floorplan-registry-move-overlay.tsx`：清理还原门控于 `hasMovedSinceStart` 标志，该标志仅在 `target.closest('[data-floorplan-scene]')` 守卫**之后**的 `onMove` 内设置。若无 2D apply 运行，场景状态分歧必来自外部提交者 — 跳过还原，仅恢复历史。缺失时症状：3D 提交后物品弹回拖拽前位置/旋转。
 
-### Pitfall: `useDraftNode.destroy()` clobbering the 2D commit
+### 陷阱：`useDraftNode.destroy()` 踩掉 2D 提交
 
-Mirror problem in the other direction. The legacy 3D mover's `usePlacementCoordinator` cleanup unconditionally calls `draftNode.destroy()`, which for adopted moves writes the original position back to scene. If the 2D path committed first, the destroy reverts it.
+另一方向的镜像问题。遗留 3D mover 的 `usePlacementCoordinator` 清理无条件调用 `draftNode.destroy()`，对采纳的移动将原始位置写回场景。若 2D 路径先提交，destroy 会还原它。
 
-Fix in `use-draft-node.ts`: in move-mode `destroy()`, compare the live scene position to the `adopt()`-time snapshot. If they diverge, an external committer has already written the new value — skip the restore (and the mesh reset). Cancellation paths (Escape) still revert, because they revert before unmount so live == snapshot at destroy time.
+修复在 `use-draft-node.ts`：移动模式 `destroy()` 中比较实时场景位置与 `adopt()` 时快照。若分歧，外部提交者已写新值 — 跳过还原（与 mesh 重置）。取消路径（Escape）仍还原，因在 destroy 前还原故 live == snapshot。
 
-### Pitfall: pointermove fires globally; treat 3D-canvas events as out of scope
+### 陷阱：pointermove 全局触发；将 3D 画布事件视为范围外
 
-`FloorplanRegistryMoveOverlay` listens to `window` pointermove. When the user drags in 3D the listener still fires — without a target check it converts 3D-canvas client coords through the floor-plan SVG's CTM, producing garbage plan coordinates that fight the 3D mover's mesh updates.
+`FloorplanRegistryMoveOverlay` 监听 `window` pointermove。用户在 3D 拖拽时监听器仍触发 — 无 target 检查会将 3D 画布客户端坐标通过平面图 SVG 的 CTM 转换，产生垃圾平面坐标并与 3D mover 的 mesh 更新打架。
 
-Always gate `onMove` (and `onPointerUp`) with `target.closest('[data-floorplan-scene]')` so the 2D path only acts when the pointer is actually over the floor plan scene.
+始终用 `target.closest('[data-floorplan-scene]')` 门控 `onMove`（与 `onPointerUp`），使 2D 路径仅在指针实际位于平面图场景上时行动。
 
-## `useLiveTransforms` contract is per-kind, not generic
+## `useLiveTransforms` 契约按 kind，非通用
 
-The store name suggests a uniform contract; the writes in practice are not. Document the frame on the writer side; consumers must either know the kind or be narrowed.
+store 名暗示统一契约；实践中写入并非。在写入侧记录坐标系；消费者须知道 kind 或收窄。
 
-| Writer | `position` frame | `rotation` frame |
+| 写入方 | `position` 坐标系 | `rotation` 坐标系 |
 |---|---|---|
-| `usePlacementCoordinator` (item floor / wall / ceiling) | world plan (level-local) | world Y |
-| `door` / `window` move tools | wall-local | wall-local (0 or π) |
-| `slab` / `ceiling` / `fence` / polygon-based movers | position **delta** (`[Δx, 0, Δz]`) | unused / 0 |
-| `column` / `roof` / `elevator` / `spawn` / single-position kinds | world plan | world Y |
+| `usePlacementCoordinator`（item floor / wall / ceiling） | world plan（level-local） | world Y |
+| `door` / `window` move tools | wall-local | wall-local（0 or π） |
+| `slab` / `ceiling` / `fence` / 基于多边形 mover | position **delta**（`[Δx, 0, Δz]`） | unused / 0 |
+| `column` / `roof` / `elevator` / `spawn` / 单位置 kind | world plan | world Y |
 
-Anything that subscribes to `useLiveTransforms` to inform 2D rendering needs to handle these frames explicitly. The `FloorplanRegistryLayer` override currently branches by kind: `item` / `shelf` / `column` are treated as world-plan (it copies `live.position` onto the effective node and forces `parentId: null` so the resolver skips the parent-chain transform), while `slab` / `ceiling` / `zone` are treated as a polygon **delta** (it translates the polygon vertices by `live.position`). Each kind added to the live-drag path grows this consumer-side switch; the preferred long-term fix is to standardise the frame at the writer so the consumer stops branching by `node.type`.
+订阅 `useLiveTransforms` 以通知 2D 渲染的任何东西须显式处理这些坐标系。`FloorplanRegistryLayer` 覆盖目前按 kind 分支：`item` / `shelf` / `column` 视为 world-plan（将 `live.position` 复制到有效节点并强制 `parentId: null` 使解析器跳过父链变换），而 `slab` / `ceiling` / `zone` 视为多边形 **delta**（将多边形顶点平移 `live.position`）。每个加入实时拖拽路径的 kind 增长此消费者侧开关；首选长期修复是在写入方标准化坐标系，使消费者停止按 `node.type` 分支。
 
-## Data-driven live drag: `useLiveNodeOverrides`, never per-tick `useScene`
+## 数据驱动实时拖拽：`useLiveNodeOverrides`，勿每 tick `useScene`
 
-`useLiveTransforms` (above) carries a rigid position/rotation offset — right when the renderer can preview the move by transforming the node's group. It's **wrong** when the geometry is *recomputed from data fields* (a wall re-miters from its `start`/`end`, an opening re-cuts its host wall, an endpoint drag reshapes the segment and cascades to linked walls): the shape itself changes, so there's no rigid offset to apply. Those preview via **`useLiveNodeOverrides`** (`@pascal-app/core`) — the tool publishes the changed fields per tick (`set(id, patch)` / `setMany(...)`) and the geometry systems merge them (`getEffectiveWall` in 3D, the floor-plan sibling-override merge in 2D, `getEffectiveNode` in panels). The scene store stays untouched during the drag; on commit the tool clears overrides and writes it **once** (`resumeSceneHistory → updateNodes([...]) → pauseSceneHistory`), so the gesture is a single undo step. Esc/unmount just clears overrides — cancel is free.
+`useLiveTransforms`（上）承载刚性 position/rotation 偏移 — 渲染器可通过变换节点组预览移动时正确。当几何从*数据字段重算*（墙从 `start`/`end` 重新斜接，开口重新切割宿主墙，端点拖拽重塑段并级联到链接墙）时**错误**：形状本身变化，无刚性偏移可应用。那些通过 **`useLiveNodeOverrides`**（`@pascal-app/core`）预览 — 工具每 tick 发布变更字段（`set(id, patch)` / `setMany(...)`），几何系统合并它们（3D 中 `getEffectiveWall`，2D 中平面图兄弟覆盖合并，面板中 `getEffectiveNode`）。拖拽期间场景 store 不动；提交时工具清除覆盖并**一次**写入（`resumeSceneHistory → updateNodes([...]) → pauseSceneHistory`），手势为单步撤销。Esc/卸载仅清除覆盖 — 取消免费。
 
-**Writing `useScene.updateNodes`/`updateNode` per `grid:move` tick is a blocker:** it replaces the `nodes` map ref, so every `useScene(s => s.nodes)` subscriber app-wide (panels, HUD, tooltips, floor plan, catalog) re-renders each frame → FPS collapse. (`markDirty` per tick is fine — it never calls `set()`.) Reference: `packages/nodes/src/wall/{move-tool,move-endpoint-tool}.tsx`.
+**每 `grid:move` tick 写 `useScene.updateNodes`/`updateNode` 是阻塞项：** 它替换 `nodes` map ref，故每个 `useScene(s => s.nodes)` 订阅者全应用（面板、HUD、工具提示、平面图、目录）每帧重渲染 → FPS 崩溃。（每 tick `markDirty` 可以 — 从不调用 `set()`。）参考：`packages/nodes/src/wall/{move-tool,move-endpoint-tool}.tsx`。
 
-## Floorplan registry: per-node subscriptions, stable props
+## 平面图注册表：每节点订阅，稳定 props
 
-`FloorplanRegistryLayer` draws one `FloorplanRegistryEntry` per node. The perf invariant — a live drag must re-render only the changed node(s), not all ~150 entries — rests on three things, and breaking any of them is a re-render-flood regression that still type-checks and passes tests (see `floorplan-registry-layer.tsx`):
+`FloorplanRegistryLayer` 为每节点绘制一个 `FloorplanRegistryEntry`。性能不变量 — 实时拖拽必须仅重渲染变更节点，非全部约 150 项 — 依赖三件事，破坏任一则仍是类型检查与测试通过的重渲染洪水回归（见 `floorplan-registry-layer.tsx`）：
 
-- Each entry subscribes to **its own slice** — `useLiveTransforms(s => s.transforms.get(id))` / `useLiveNodeOverrides(s => s.overrides.get(id))`, never the whole Map. This works because the live stores write a fresh value only for the changed node (the Map is cloned but unchanged value refs are reused), so an unchanged node's selector stays identity-stable and Zustand skips it. The parent subscribes only to the stable id list.
-- `FloorplanRegistryEntry` and `InteractiveGeometry` are `memo`'d, so the parent must pass **referentially stable props** (hoisted styles, `useCallback` handlers, memoized descriptors) — a fresh inline object/handler per entry defeats the memo.
-- Sibling-dependent geometry (wall miters, opening cuts) invalidates via a **per-node sibling epoch** bumped from a store `subscribe` (`computeAffectedSiblingIds`), not a whole-layer re-render.
+- 每项订阅**自身切片** — `useLiveTransforms(s => s.transforms.get(id))` / `useLiveNodeOverrides(s => s.overrides.get(id))`，从不整个 Map。因实时 store 仅为变更节点写新值（Map 克隆但未变更值 ref 复用），未变更节点选择器保持身份稳定，Zustand 跳过。父级仅订阅稳定 id 列表。
+- `FloorplanRegistryEntry` 与 `InteractiveGeometry` 为 `memo`，故父级必须传**引用稳定 props**（提升样式、`useCallback` 处理器、记忆化描述符）— 每 entry 新鲜内联对象/处理器击败 memo。
+- 兄弟依赖几何（墙斜接、开口切割）经 store `subscribe`  bump 的**每节点兄弟 epoch**（`computeAffectedSiblingIds`）失效，非整层重渲染。
 
-## Wall-attached node rotations must be wall-local
+## 墙附着节点旋转须为墙局部
 
-`door` / `window` / wall-attached `item` are children of the wall mesh in 3D. The wall's `mesh.rotation.y = -atan2(dy, dx)`. The child node's `rotation.y` therefore lives in the wall's local frame and composes with the wall's rotation at render time.
+`door` / `window` / 墙附着 `item` 在 3D 中是墙 mesh 子级。墙 `mesh.rotation.y = -atan2(dy, dx)`。子节点 `rotation.y` 因此在墙局部坐标系，渲染时与墙旋转复合。
 
-The 3D source of truth is `calculateItemRotation(normal)` in `editor/src/components/tools/item/placement-math.ts`, which returns 0 (front face) or π (back face). Any 2D move helper that writes `node.rotation[1]` for wall-attached nodes must produce the same wall-local value. Writing a world-space rotation gets you orientation bugs that vary with wall direction — typically 90° on horizontal walls and 180° on vertical walls (which sometimes "looks OK" by symmetry, which is worse — silent corruption).
+3D 真相源是 `editor/src/components/tools/item/placement-math.ts` 的 `calculateItemRotation(normal)`，返回 0（正面）或 π（背面）。任何为墙附着节点写 `node.rotation[1]` 的 2D 移动辅助必须产生相同墙局部值。写世界空间旋转会导致随墙方向变化的朝向 bug — 水平墙通常 90°，竖直墙 180°（有时因对称「看起来对」 — 更糟，静默损坏）。
 
-See `nodes/src/shared/wall-attach-target.ts`'s `WallHit.itemRotation`. Side determination there is calibrated to the same convention: in wall-local space the wall extends along +X, the front-face normal is +Z, and `perpRaw >= 0` is the front side.
+见 `nodes/src/shared/wall-attach-target.ts` 的 `WallHit.itemRotation`。该处侧面判定校准到相同约定：墙局部空间墙沿 +X 延伸，正面法线为 +Z，`perpRaw >= 0` 为正面。
 
-## Move / placement: disable raycast on the moved mesh
+## 移动/放置：禁用被移动 mesh 的 raycast
 
-A 3D move tool that follows the cursor by writing `mesh.position.set(x, 0, z)` runs into a feedback loop: as the mesh tracks the cursor it sits between the camera and the grid plane, so R3F's raycaster hits the moved mesh first → only `${kind}:move` fires → `grid:move` stops firing → the cursor snapshot (used as the commit position) freezes at its initial value. The user clicks at a new spot and the node commits at the starting one.
+通过写 `mesh.position.set(x, 0, z)` 跟随光标的 3D 移动工具遇到反馈环：mesh 跟踪光标时坐在相机与网格平面之间，R3F raycaster 先命中被移动 mesh → 仅 `${kind}:move` 触发 → `grid:move` 停止 → 用作提交位置的光标快照冻结在初始值。用户在新点点击，节点提交在起点。
 
-Fix in `MoveRegistryNodeTool`: at drag-start, traverse the moved mesh and overwrite `child.raycast = () => {}` on every descendant; restore the originals in the effect's cleanup. The ray now passes through the moved mesh, hits the grid plane, and `grid:move` keeps firing.
+修复在 `MoveRegistryNodeTool`：拖拽开始遍历被移动 mesh 并在每个后代上覆盖 `child.raycast = () => {}`；在 effect 清理中恢复原始。射线穿过被移动 mesh，命中网格平面，`grid:move` 持续触发。
 
-The same applies to placement previews — see `nodes/src/shelf/preview.tsx` for the `(obj as { raycast: () => void }).raycast = () => {}` pattern. A preview that captures rays starves the placement tool's own `grid:move` snapshot.
+放置预览同理 — 见 `nodes/src/shelf/preview.tsx` 的 `(obj as { raycast: () => void }).raycast = () => {}` 模式。捕获射线的预览会饿死放置工具自己的 `grid:move` 快照。
 
-## Move / placement: commit handlers listen to every `${kind}:click`
+## 移动/放置：提交处理器监听每个 `${kind}:click`
 
-R3F's pointer raycaster dispatches the click event to whichever mesh is closest, even when the user thinks they're clicking the ground. A tool that only listens to `grid:click` misses commits whenever the click ray lands on a wall face, a shelf side, an item, or the still-being-placed cursor mesh itself. Symptom: clicks visibly hit "near" the cursor but the tool does nothing.
+R3F 指针 raycaster 将点击事件分派到最近 mesh，即使用户以为点的是地面。仅监听 `grid:click` 的工具在点击射线落在墙面、货架侧面、物品或仍在放置的光标 mesh 上时错过提交。症状：点击明显靠近光标但工具无反应。
 
-The fix is the pattern used by `ShelfTool` and `MoveRegistryNodeTool`: keep the latest `grid:move` snapshot in a ref, then register one shared commit handler against `grid:click` **and** every common kind-click event:
+修复是 `ShelfTool` 与 `MoveRegistryNodeTool` 使用的模式：在 ref 中保留最新 `grid:move` 快照，然后针对 `grid:click` **与**每个常见 kind-click 事件注册一个共享提交处理器：
 
 ```ts
 const CLICK_TRIGGER_KINDS = [
@@ -217,13 +185,13 @@ for (const kind of CLICK_TRIGGER_KINDS) {
 }
 ```
 
-The commit reads `lastCursorRef.current` (set by `grid:move`), not the click event's position — clicks on vertical surfaces carry the hit point on that surface, which can be metres away from the cursor the user was visually targeting.
+提交读 `lastCursorRef.current`（由 `grid:move` 设置），非点击事件位置 — 竖直表面上的点击携带该表面命中点，可与用户视觉瞄准的光标相距数米。
 
-## Move tools must preserve the node's actual rotation in `useLiveTransforms`
+## 移动工具须在 `useLiveTransforms` 中保留节点实际旋转
 
-A tool that writes `useLiveTransforms.set(id, { position: [x, 0, z], rotation: 0 })` during drag wipes the node's true Y-rotation for the duration of the drag. `ParametricNodeRenderer` reads `liveTransform.rotation` and applies `<group rotation={[0, liveTransform.rotation, 0]}>`, so the moved node visually un-rotates to 0 the moment the tool mounts, then snaps back to its real rotation on commit when the live transform clears. Users perceive that snap as "the node went to a weird position."
+拖拽期间写 `useLiveTransforms.set(id, { position: [x, 0, z], rotation: 0 })` 的工具在拖拽期间将节点真实 Y 旋转擦为 0。`ParametricNodeRenderer` 读 `liveTransform.rotation` 并应用 `<group rotation={[0, liveTransform.rotation, 0]}>`，故被移动节点在工具挂载时视觉上旋转到 0，提交时 live transform 清除后跳回真实旋转。用户感知该跳变为「节点去了奇怪位置」。
 
-Capture the original `node.rotation[1]` at mount time and forward it on every `set`:
+在挂载时捕获原始 `node.rotation[1]`，每次 `set` 转发：
 
 ```ts
 const originalRotationY = useMemo(() => {
@@ -238,8 +206,8 @@ useLiveTransforms.getState().set(node.id, {
 })
 ```
 
-If the tool *also* rotates the node during the drag, it should drive `rotation` from the current tool state — not from 0, not from the stale node value.
+若工具在拖拽中*也*旋转节点，应从当前工具状态驱动 `rotation` — 非 0，非陈旧节点值。
 
-## SVG `fill="none"` is click-through
+## SVG `fill="none"` 可穿透点击
 
-When emitting a `FloorplanGeometry` polygon that should remain interactive but visually invisible (e.g. an item with a thumbnail image carrying the visual weight), use `fill="transparent"`, not `fill="none"`. The default `pointer-events: visiblePainted` only hit-tests the interior when there's a paint server — `none` is not paint, `transparent` is. Without this the floor-plan layer's wrapping `<g>` never sees the `onPointerDown` and clicks don't select the node.
+发出应可交互但视觉不可见的 `FloorplanGeometry` 多边形时（如缩略图承载视觉重量的 item），用 `fill="transparent"`，非 `fill="none"`。默认 `pointer-events: visiblePainted` 仅在有 paint server 时命中内部 — `none` 非 paint，`transparent` 是。否则平面图层的包装 `<g>` 看不到 `onPointerDown`，点击不选中节点。

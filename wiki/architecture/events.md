@@ -1,96 +1,81 @@
-# Events
+# 事件（Events）
 
-*Typed event bus — emitting and listening to node and grid events.*
+*类型化事件总线 — 发射与监听节点与网格事件。*
 
-Applies to: `packages/core/src/events/**`, `packages/viewer/**`, `apps/editor/**`.
+适用范围：`packages/core/src/events/**`、`packages/viewer/**`、`apps/editor/**`。
 
-The event bus (`emitter`) is a global `mitt` instance typed with `EditorEvents`. It decouples renderers (which emit) from selection managers and tools (which listen).
+事件总线（`emitter`）为全局 `mitt` 实例，类型为 `EditorEvents`。解耦渲染器（发射）与选择管理器、工具（监听）。
 
-**Source**: `packages/core/src/events/bus.ts`
+**源码**：`packages/core/src/events/bus.ts`
 
-## Event Key Format
+## 事件键格式
 
 ```
 <nodeType>:<suffix>
 ```
 
-Example keys: `wall:click`, `item:enter`, `door:double-click`, `grid:pointerdown`
+示例：`wall:click`、`item:enter`、`door:double-click`、`grid:pointerdown`
 
-### Node Types
+### 节点类型
 `wall` `item` `site` `building` `level` `zone` `slab` `ceiling` `roof` `window` `door`
 
-### Suffixes
+### 后缀
 ```ts
 'click' | 'move' | 'enter' | 'leave' | 'pointerdown' | 'pointerup' | 'context-menu' | 'double-click'
 ```
 
-The `grid:*` events fire when the user interacts with empty space (no node hit). They are **not** emitted by a mesh — `useGridEvents(gridY)` (`apps/editor/hooks/use-grid-events.ts`) manually raycasts against a ground plane and calls `emitter.emit('grid:click', …)`. Mount it in any tool or editor component that needs empty-space interactions.
+`grid:*` 在用户与空白处交互时触发（无节点命中）。不由 mesh 发射 — `useGridEvents(gridY)`（`apps/editor/hooks/use-grid-events.ts`）对地面射线检测并 `emitter.emit('grid:click', …)`。任何需要空白交互的工具或编辑器组件应挂载它。
 
-## NodeEvent Shape
+## NodeEvent 结构
 
 ```ts
 interface NodeEvent<T extends AnyNode = AnyNode> {
-  node: T                                  // typed node that triggered the event
-  position: [number, number, number]       // world-space hit position
-  localPosition: [number, number, number]  // object-local hit position
-  normal?: [number, number, number]        // face normal, if available
+  node: T
+  position: [number, number, number]       // 世界坐标命中点
+  localPosition: [number, number, number]  // 对象局部命中点
+  normal?: [number, number, number]
   stopPropagation: () => void
   nativeEvent: ThreeEvent<PointerEvent>
 }
 ```
 
-Grid events only carry `position` and `nativeEvent` (no `node`).
+网格事件仅含 `position` 与 `nativeEvent`（无 `node`）。
 
-## Selection Intent Events
+## 选择意图事件
 
-`selection:canvas-node-click` fires after the editor accepts a 2D or 3D node
-click and resolves the node that selection actually targets. Hosts can use it
-for contextual navigation without reacting to programmatic `setSelection`
-calls. The payload is the resolved `AnyNode`.
+`selection:canvas-node-click` 在编辑器接受 2D/3D 节点点击并解析实际选择目标后触发。宿主可用于上下文导航，而不响应程序化 `setSelection`。载荷为解析后的 `AnyNode`。
 
-`selection:find-node` is the explicit reveal intent emitted by the node action
-menu. Hosts and plugins that own catalogs or panels listen to it and reveal the
-node's related controls or presets.
+`selection:find-node` 由节点操作菜单发出的显式「定位」意图。拥有目录或面板的宿主/插件监听并展示相关控件或预设。
 
-## Emitting
+## 发射
 
-Renderers emit via `useNodeEvents` — never call `emitter.emit` directly in a renderer:
+渲染器通过 `useNodeEvents` 发射 — 禁止在 renderer 内直接 `emitter.emit`：
 
 ```tsx
-// packages/viewer/src/hooks/use-node-events.ts
 const events = useNodeEvents(node, 'wall')
 return <mesh ref={ref} {...events} />
 ```
 
-`useNodeEvents` converts R3F `ThreeEvent` into a `NodeEvent` and emits `wall:click`, `wall:enter`, etc. It suppresses events while the camera is dragging.
+`useNodeEvents` 将 R3F `ThreeEvent` 转为 `NodeEvent` 并发射 `wall:click`、`wall:enter` 等。相机拖拽时抑制事件。
 
-## Listening
+## 监听
 
-Listen in a `useEffect`. Always clean up with `emitter.off` using the **same function reference**:
+在 `useEffect` 中监听。务必用**同一函数引用** `emitter.off` 清理：
 
 ```ts
-// Single event
 useEffect(() => {
   const handler = (e: WallEvent) => { /* … */ }
   emitter.on('wall:click', handler)
   return () => emitter.off('wall:click', handler)
 }, [])
-
-// Multiple node types, same handler
-useEffect(() => {
-  const types = ['wall', 'slab', 'door'] as const
-  const handler = (e: NodeEvent) => { /* … */ }
-  types.forEach(t => emitter.on(`${t}:click`, handler as any))
-  return () => types.forEach(t => emitter.off(`${t}:click`, handler as any))
-}, [])
 ```
 
-See `apps/editor/components/editor/selection-manager.tsx` for a full multi-type listener example.
+完整多类型监听示例见 `apps/editor/components/editor/selection-manager.tsx`。
 
-## Rules
+## 规则
 
-- **Renderers only emit, never listen.** Listening belongs in selection managers, tools, or systems.
-- **Always clean up.** Forgetting `emitter.off` causes duplicate handlers and memory leaks.
-- **Use the same function reference** for `on` and `off`. Anonymous functions inside `useEffect` are fine as long as the ref is captured in the same scope.
-- **Don't use emitter for state.** It's for one-shot interaction events. Persistent state goes in `useScene`, `useViewer`, or `useEditor`.
-- **`stopPropagation`** prevents the event from being handled by overlapping listeners (e.g. a door on a wall). Call it when a handler should be the final consumer.
+- **渲染器只发射不监听。** 监听属于选择管理器、工具或系统。
+- **必须清理。** 忘记 `emitter.off` 会导致重复处理与泄漏。
+- **`on` 与 `off` 用同一函数引用。**
+- **不要用 emitter 存状态。** 一次性交互事件用 emitter；持久状态用 `useScene`、`useViewer` 或 `useEditor`。
+- **`stopPropagation`** 阻止重叠监听（如墙上的门）继续处理。

@@ -1,35 +1,35 @@
 # @pascal-app/core
 
-Core library for Pascal 3D building editor.
+3D 建筑编辑器的核心库：场景模式、状态管理与注册表契约。
 
-## Installation
+## 安装
 
 ```bash
 npm install @pascal-app/core
 ```
 
-## Peer Dependencies
+## 对等依赖
 
 ```bash
 npm install react three @react-three/fiber @react-three/drei
 ```
 
-## What's Included
+## 包含内容
 
-- **Node Schemas** - Zod schemas for all building primitives (walls, slabs, items, etc.)
-- **Scene State** - Zustand store with IndexedDB persistence and undo/redo
-- **Registry Contracts** - Plugin and node-definition APIs shared by renderers and editor tools
-- **Scene Registry** - Fast lookup from node IDs to Three.js objects
-- **Spatial Grid** - Collision detection and placement validation
-- **Event Bus** - Typed event emitter for inter-component communication
-- **Asset Storage** - IndexedDB-based file storage for user-uploaded assets
+- **节点模式** — 墙体、楼板、物品等建筑原语的 Zod 模式
+- **场景状态** — Zustand 仓库，IndexedDB 持久化与撤销/重做
+- **注册表契约** — 渲染器与编辑器工具共用的插件与节点定义 API
+- **场景注册表** — 节点 ID 到 Three.js 对象的快速映射
+- **空间网格** — 碰撞检测与放置校验
+- **事件总线** — 类型化组件间通信
+- **资源存储** — 用户上传资源的 IndexedDB 存储
 
-## Usage
+## 用法
 
 ```typescript
 import { useScene, WallNode } from '@pascal-app/core'
 
-// Create a wall
+// 创建墙体
 const wall = WallNode.parse({
   start: [0, 0],
   end: [5, 0],
@@ -39,33 +39,32 @@ const wall = WallNode.parse({
 
 useScene.getState().createNode(wall, parentLevelId)
 
-// Subscribe to scene changes
+// 订阅场景变更
 function MyComponent() {
   const nodes = useScene((state) => state.nodes)
   const walls = Object.values(nodes).filter(n => n.type === 'wall')
 
-  return <div>Total walls: {walls.length}</div>
+  return <div>墙体数量: {walls.length}</div>
 }
 ```
 
-## Node Types
+## 节点类型
 
-- `SiteNode` - Root container
-- `BuildingNode` - Building within a site
-- `LevelNode` - Floor level
-- `WallNode` - Vertical wall with optional openings
-- `SlabNode` - Floor slab
-- `CeilingNode` - Ceiling surface
-- `RoofNode` - Roof geometry
-- `ZoneNode` - Spatial zone/room
-- `ItemNode` - Furniture, fixtures, appliances
-- `ScanNode` - 3D scan reference
-- `GuideNode` - 2D guide image reference
+- `SiteNode` — 根容器（场地）
+- `BuildingNode` — 建筑
+- `LevelNode` — 楼层
+- `WallNode` — 墙体（可含开洞）
+- `SlabNode` — 楼板
+- `CeilingNode` — 顶棚
+- `RoofNode` — 屋顶
+- `ZoneNode` — 区域/房间
+- `ItemNode` — 家具、设备
+- `ScanNode` — 3D 扫描参考
+- `GuideNode` — 2D 参考图
 
-## Built-in Node Definitions
+## 内置节点定义
 
-Core contains the schemas, scene state, and registry contracts. The built-in node definitions,
-renderers, geometry builders, tools, and systems ship in `@pascal-app/nodes`:
+本包提供模式、场景状态与注册表契约。内置节点定义、渲染器、几何构建、工具与系统位于 `@pascal-app/nodes`：
 
 ```typescript
 import { loadPlugin } from '@pascal-app/core'
@@ -74,10 +73,8 @@ import { builtinPlugin } from '@pascal-app/nodes'
 await loadPlugin(builtinPlugin)
 ```
 
-Load the plugin before mounting `@pascal-app/viewer`. See the
-[`@pascal-app/viewer` quick start](https://github.com/pascalorg/editor/tree/main/packages/viewer#usage)
-for a React example.
+挂载 `@pascal-app/viewer` 前须先加载插件。React 示例见 [`@pascal-app/viewer` 快速入门](../viewer/README.md#usage)。
 
-## License
+## 许可证
 
 MIT

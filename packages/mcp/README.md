@@ -1,103 +1,84 @@
 # @pascal-app/mcp
 
-Model Context Protocol server for the Pascal 3D editor. Drives the
-`@pascal-app/core` scene graph from any MCP-compatible AI host.
+面向 3D 编辑器的 Model Context Protocol（MCP）服务端。可从任意兼容 MCP 的 AI 宿主驱动 `@pascal-app/core` 场景图。
 
-The server runs headlessly in Bun with no browser, WebGPU, React, or external
-database service. It exposes the same scene mutations used by the editor UI
-(create walls, place items, cut openings, undo, etc.) as MCP tools, resources,
-and prompts.
+服务端在 Bun 下无头运行，无需浏览器、WebGPU、React 或外部数据库。将编辑器 UI 使用的场景变更（创建墙、放置物品、开洞、撤销等）暴露为 MCP 工具、资源与提示。
 
-## Install
+## 安装
 
 ```bash
 bun add @pascal-app/mcp
 ```
 
-`@pascal-app/core` is a peer dependency; Bun workspaces resolve it automatically.
-The MCP CLI is intended to run with Bun. When the storage package is consumed by
-the Next.js editor server, it opens the same local database through Node's
-built-in SQLite driver.
+`@pascal-app/core` 为对等依赖；Bun workspace 会自动解析。MCP CLI 建议在 Bun 下运行。
 
-## Quick start
+## 快速开始
 
-Launch the server over stdio in one line:
+通过 stdio 一行启动：
 
 ```bash
 bunx pascal-mcp
 ```
 
-Load an initial scene from disk:
+从磁盘加载初始场景：
 
 ```bash
 pascal-mcp --stdio --scene ./my-scene.json
 ```
 
-Expose it over loopback HTTP:
+在本地回环 HTTP 暴露：
 
 ```bash
 pascal-mcp --http --port 8787
 ```
 
-Binding a non-loopback host requires a bearer token:
+绑定非回环地址需 bearer token：
 
 ```bash
 PASCAL_MCP_HTTP_TOKEN="$(openssl rand -hex 32)" \
   pascal-mcp --http --host 0.0.0.0 --port 8787 --cors-origin https://editor.example
 ```
 
-## Local scene storage
+## 本地场景存储
 
-Scenes saved through MCP are stored in a local SQLite database:
+通过 MCP 保存的场景位于本地 SQLite 数据库，默认路径：
 
 ```text
 ~/.pascal/data/pascal.db
 ```
 
-Set `PASCAL_DATA_DIR` when you want the MCP server and the running editor to
-share a different directory, or `PASCAL_DB_PATH` when you need an exact database
-file path. The store uses WAL mode and transactional version checks so separate
-local processes can save and open the same scene database.
+通过 `PASCAL_DATA_DIR` 让 MCP 与编辑器共用数据目录；通过 `PASCAL_DB_PATH` 指定精确数据库路径。存储使用 WAL 与事务版本检查，多进程可读写同一场景库。
 
-During workspace development, run both sides with the same data directory:
+开发时两侧使用相同数据目录：
 
 ```bash
-# Terminal 1: run the editor
+# 终端 1：启动编辑器
 PASCAL_DATA_DIR="$HOME/.pascal/data" bun run dev
 
-# Terminal 2 or an MCP host: run the server
+# 终端 2 或 MCP 宿主：启动 MCP
 PASCAL_DATA_DIR="$HOME/.pascal/data" bun packages/mcp/dist/bin/pascal-mcp.js
 ```
 
-## Live editor updates
+## 与编辑器的实时同步
 
-When the editor and MCP server share the same `PASCAL_DATA_DIR`, MCP mutations
-against a loaded saved scene are persisted to SQLite and recorded in a local
-`scene_events` stream. The editor page subscribes to that stream at
-`/api/scenes/:id/events` with server-sent events, so an open browser tab can
-apply scene graph snapshots as the agent edits the scene.
+当编辑器与 MCP 共用 `PASCAL_DATA_DIR` 时，对已加载场景的 MCP 变更会写入 SQLite 并记录到 `scene_events` 流。编辑器页面通过 `/api/scenes/:id/events`（SSE）订阅，浏览器中打开的标签页可随 Agent 编辑应用场景快照。
 
-The flow is intentionally local and lightweight:
+流程：
 
-1. Open or create a scene in the editor so it is saved in the local database.
-2. Load that scene through MCP with `load_scene`.
-3. Run MCP mutation tools such as `create_room`, `add_door`, `furnish_room`,
-   `create_wall`, `place_item`, or `set_zone`.
+1. 在编辑器中打开或创建场景并保存到本地库。
+2. 通过 MCP 的 `load_scene` 加载该场景。
+3. 使用 `create_room`、`add_door`、`furnish_room`、`create_wall`、`place_item`、`set_zone` 等工具变更场景。
 
-Each mutation version-checks the saved scene before writing. If the browser or
-another MCP process saved a newer version first, the MCP tool returns
-`live_sync_version_conflict`; reload the scene with `load_scene` before
-continuing.
+每次变更前会版本检查；若浏览器或其他进程已保存较新版本，工具返回 `live_sync_version_conflict`，需先 `load_scene` 再继续。
 
-## Claude Desktop config
+## Claude Desktop 配置
 
-Edit `~/Library/Application Support/Claude/claude_desktop_config.json`
-(macOS) or `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
+编辑 `~/Library/Application Support/Claude/claude_desktop_config.json`（macOS）或 `%APPDATA%\Claude\claude_desktop_config.json`（Windows）：
 
 ```json
 {
   "mcpServers": {
-    "pascal": {
+    "editor-mcp": {
       "command": "bunx",
       "args": ["pascal-mcp"],
       "env": {
@@ -108,23 +89,22 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json`
 }
 ```
 
-If `bunx` is not on your PATH, point `command` at the absolute path to `bun`
-and pass the built `dist/bin/pascal-mcp.js` file as the first arg.
+若 `bunx` 不在 PATH 中，将 `command` 设为 `bun` 的绝对路径，并在 `args` 中传入构建好的 `dist/bin/pascal-mcp.js`。
 
-## Claude Code config
+## Claude Code 配置
 
-Via the CLI:
+CLI：
 
 ```bash
-claude mcp add pascal bunx pascal-mcp
+claude mcp add editor-mcp bunx pascal-mcp
 ```
 
-Or add to `.mcp.json` at the repo root:
+或在仓库根目录 `.mcp.json`：
 
 ```json
 {
   "mcpServers": {
-    "pascal": {
+    "editor-mcp": {
       "command": "bunx",
       "args": ["pascal-mcp"],
       "env": {
@@ -135,13 +115,12 @@ Or add to `.mcp.json` at the repo root:
 }
 ```
 
-For local workspace testing before publish, build first and point Claude Code at
-the built binary:
+本地 workspace 测试（发布前需先 build）：
 
 ```json
 {
   "mcpServers": {
-    "pascal": {
+    "editor-mcp": {
       "command": "bun",
       "args": ["/absolute/path/to/editor/packages/mcp/dist/bin/pascal-mcp.js"],
       "env": {
@@ -152,42 +131,40 @@ the built binary:
 }
 ```
 
-## Codex CLI config
-
-Via the CLI:
+## Codex CLI 配置
 
 ```bash
-codex mcp add pascal --env PASCAL_DATA_DIR="$HOME/.pascal/data" -- bunx pascal-mcp
+codex mcp add editor-mcp --env PASCAL_DATA_DIR="$HOME/.pascal/data" -- bunx pascal-mcp
 ```
 
-For local workspace testing before publish:
+本地测试：
 
 ```bash
 bun run --cwd packages/mcp build
-codex mcp add pascal-dev \
+codex mcp add editor-mcp-dev \
   --env PASCAL_DATA_DIR="$HOME/.pascal/data" \
   -- bun "$PWD/packages/mcp/dist/bin/pascal-mcp.js"
 ```
 
-This writes an entry like this to `~/.codex/config.toml`:
+写入 `~/.codex/config.toml` 的条目类似：
 
 ```toml
-[mcp_servers.pascal-dev]
+[mcp_servers.editor-mcp-dev]
 command = "bun"
 args = ["/absolute/path/to/editor/packages/mcp/dist/bin/pascal-mcp.js"]
 
-[mcp_servers.pascal-dev.env]
+[mcp_servers.editor-mcp-dev.env]
 PASCAL_DATA_DIR = "/Users/you/.pascal/data"
 ```
 
-## Cursor config
+## Cursor 配置
 
-In Cursor settings (`settings.json`):
+在 Cursor `settings.json` 中：
 
 ```json
 {
   "mcp.servers": {
-    "pascal": {
+    "editor-mcp": {
       "command": "bunx",
       "args": ["pascal-mcp"],
       "env": {
@@ -198,11 +175,9 @@ In Cursor settings (`settings.json`):
 }
 ```
 
-## Programmatic use
+## 程序化嵌入
 
-Embed the server in your own Bun process using the in-memory transport. The
-example below runs a full client/server pair inside a single script — useful
-for agent frameworks and tests.
+在自有 Bun 进程中使用内存传输嵌入服务端，适合 Agent 框架与测试：
 
 ```ts
 import { createPascalMcpServer, SceneBridge } from '@pascal-app/mcp'
@@ -224,165 +199,92 @@ const scene = await client.callTool({ name: 'get_scene', arguments: {} })
 console.log(scene)
 ```
 
-See [`examples/embed-in-agent.ts`](./examples/embed-in-agent.ts) for a
-compilable version.
+可编译示例见 [`examples/embed-in-agent.ts`](./examples/embed-in-agent.ts)。
 
-## Coordinate conventions
+## 坐标约定
 
-Pascal is a **right-handed** scene where **X and Z form the ground plane and Y
-is up**. Lengths are in **metres**; rotations are **radians**, stored as Euler
-`[x, y, z]` tuples.
+场景为**右手系**：**X 与 Z 为地面平面，Y 向上**。长度为**米**；旋转为**弧度**，存为欧拉 `[x, y, z]`。
 
-**Plan → world.** Every 2-D point you pass is a level/building-local
-ground-plane coordinate
-`[x, z]` — this includes `wall.start` / `wall.end` and the `polygon` / `holes`
-arrays of `slab`, `zone`, and `ceiling`. With the default identity building
-transform, it appears in world space as:
+**平面 → 世界。** 二维点均为楼层/建筑局部地面坐标 `[x, z]`，包括 `wall.start`/`end` 及 `slab`、`zone`、`ceiling` 的 `polygon`/`holes`。默认建筑变换下，世界坐标为 `(x, y, z)`，第二分量是世界 Z（深度），不是「向上」。
 
-```
-[x, z]  →  (x, y, z)      // the 2nd component is world Z (depth), not "up"
-```
+垂直 `y` 从所属楼层的堆叠高度起算，再加元素自身高度；楼板另有绝对 `elevation`。
 
-There is no sign flip in the stored convention: tooling consumes the second
-component as world Z directly. The vertical `y` starts from the owning level's
-stacked height as computed by the level system from accumulated level heights,
-plus the element's own height; slabs additionally carry an absolute
-`elevation`.
+**在编辑器外计算坐标时请注意：** 各视口会在世界轴上叠加旋转；平面视图按用户视图旋转内容，3D 顶视吸附保留相机方位。以外部「Y=北、顶视」惯例编写的布局，在编辑器中可能相对源数据旋转。程序化几何建议用参考图锚点校验朝向。
 
-**Heads-up when you compute coordinates outside the editor.** Pascal's
-viewports apply their own rotations on top of the world axes: the 2-D plan
-panel rotates its content by the user's view rotation (north-aligned = 0°,
-`FLOORPLAN_VIEW_ROTATION_DEG` baseline, north = world −Z), and
-the 3-D "top-down" snap preserves the camera's current azimuth, so when invoked
-from the iso default position, world and screen axes are offset by ~45° until
-you orbit to an axis-aligned view. So a layout authored as if
-*"Y = north, viewed top-down"* — common in land surveys, north-up site plans,
-and 2-D plotting libraries — will arrive **rotated** relative to its source
-when viewed in Pascal (and possibly further reflected, depending on which
-viewport and camera state you're in). The editor's own 2-D and 3-D tools are
-internally consistent with their stored coordinates, so this only affects
-geometry authored programmatically. To verify orientation before trusting
-externally-computed coordinates, place a scaled guide image at known anchor
-points and check alignment; apply whatever rotation (or reflection) your
-authoring side needs to match.
+演示见 [`examples/coordinate-conventions-demo.md`](./examples/coordinate-conventions-demo.md) 与 [`examples/coordinate-conventions-demo.json`](./examples/coordinate-conventions-demo.json)。加载 JSON：
 
-A worked demonstration of all of this — axis-aligned baseline, the rotated
-30° example below, and a paired "page-intent vs world-result" L for the
-external-coordinate gotcha — lives in
-[`examples/coordinate-conventions-demo.md`](./examples/coordinate-conventions-demo.md)
-and [`examples/coordinate-conventions-demo.json`](./examples/coordinate-conventions-demo.json).
-Load the JSON with
-`pascal-mcp --stdio --scene examples/coordinate-conventions-demo.json`.
-
-**Example — a 6 × 4 m slab rotated 30° about its first corner** (coordinates
-rounded to 3 dp; sides ≈ 6 m / 4 m; not axis-aligned, so the mapping is
-actually exercised):
-
-```json
-{
-  "op": "create",
-  "parentId": "<levelId>",
-  "node": {
-    "type": "slab",
-    "elevation": 0.0,
-    "polygon": [[0, 0], [5.196, 3.0], [3.196, 6.464], [-2.0, 3.464]]
-  }
-}
+```bash
+pascal-mcp --stdio --scene examples/coordinate-conventions-demo.json
 ```
 
-This lands flat on the ground (Y = 0), about 6 m along a heading 30° off the +X
-axis and 4 m along its perpendicular — i.e. occupying world (x, z) directly.
+**墙附着坐标**为墙局部，非平面坐标。门/窗的 `position[0]` 及墙目标上 `place_item` 的 `position[0]` 为沿墙米数。
 
-One separate gotcha: wall-attached coordinates are wall-local, not plan
-coordinates. Stored door/window `position[0]`, and `place_item` `position[0]`
-when the target is a wall, are metres along the wall; wall-attached rotations
-are wall-local too.
+## 工具
 
-## Tools
+输入输出均经 Zod 校验。变更工具由 Zundo 记为单步可撤销操作。
 
-All tools validate their inputs and outputs with Zod. Mutation tools are
-captured by Zundo's temporal middleware as a single undoable step.
-
-| Name | Purpose | Key input | Output |
+| 名称 | 用途 | 主要输入 | 输出 |
 | --- | --- | --- | --- |
-| `get_scene` | Return the full scene graph. | — | `{ nodes, rootNodeIds, collections }` |
-| `get_node` | Fetch a node by id. | `{ id }` | the node, or `InvalidParams` if not found |
-| `describe_node` | Node summary with ancestry, children count and properties. | `{ id }` | `{ id, type, parentId, ancestry[], childrenCount, properties, description }` |
-| `find_nodes` | Filter nodes by type / parent / zone / level. | `{ type?, parentId?, zoneId?, levelId? }` | `{ nodes: AnyNode[] }` |
-| `list_levels` | List levels with ids, floor indices, parent ids and child counts. | — | `{ activeSceneId, levels[] }` |
-| `get_level_summary` | Compact summary of one level with counts, wall/opening lists, zones, slabs, ceilings and items. | `{ levelId? }` | `{ levelId, counts, walls, zones, items, slabs, ceilings }` |
-| `get_walls` | Walls on a level with length and child doors/windows. | `{ levelId? }` | `{ levelId, walls[] }` |
-| `get_zones` | Room/zone polygons with approximate areas and bounds. | `{ levelId? }` | `{ levelId, zones[] }` |
-| `measure` | Distance between two nodes; area when applicable. | `{ fromId, toId }` | `{ distanceMeters, areaSqMeters?, units: 'meters' }` |
-| `search_assets` | Search the built-in MCP item catalog. | `{ query, category? }` | `{ results, total }` |
-| `create_story_shell` | Create one level-owned story shell from a footprint: perimeter walls plus optional slab and ceiling. Use once per story. | `{ levelId, footprint, wallHeight?, wallThickness?, createSlab?, createCeiling? }` | `{ wallIds, slabId, ceilingId, createdIds }` |
-| `create_stair_between_levels` | Create a straight stair and one rectangular manual opening in the destination slab/source ceiling, with auto-opening disabled. | `{ fromLevelId, toLevelId, position, width?, runLength?, totalRise? }` | `{ stairId, stairSegmentId, openingPolygon }` |
-| `create_roof` | Create a roof container and one roof segment. By default creates a dedicated roof level above the reference occupied level for solo/exploded views. | `{ levelId, width, depth, roofType?, roofHeight?, roofLevelId?, useDedicatedRoofLevel? }` | `{ roofLevelId, createdRoofLevelId, roofId, roofSegmentId }` |
-| `create_room` | Create a zone, slab, ceiling, and walls from a polygon. | `{ levelId, name, polygon, color?, wallHeight?, wallThickness? }` | `{ zoneId, slabId, ceilingId, wallIds, areaSqMeters }` |
-| `add_door` | Add a door to a wall using parametric placement. | `{ wallId, t, width?, height?, hingesSide?, swingDirection? }` | `{ doorId, localX }` |
-| `add_window` | Add a window to a wall using parametric placement and sill height. | `{ wallId, t, width?, height?, sillHeight? }` | `{ windowId, localX, sillHeight }` |
-| `furnish_room` | Place realistic furniture for a room type inside a polygon. | `{ levelId, roomType, polygon, doorWallIndex? }` | `{ placed, itemIds, skipped }` |
-| `apply_patch` | Batched create/update/delete/move, validated and dry-run before commit. | `{ patches: Patch[] }` | `{ applied: number }` |
-| `create_level` | Add a new level to a building. | `{ buildingId, elevation, height, label? }` | `{ levelId }` |
-| `create_wall` | Add a wall to a level. | `{ levelId, start, end, thickness?, height? }` | `{ wallId }` |
-| `place_item` | Place a catalog item on a level/slab/zone, ceiling, wall, or site. Slab/zone targets resolve to the parent level so floor items render and validate. | `{ catalogItemId, targetNodeId, position, rotation? }` | `{ itemId, status }` |
-| `cut_opening` | Cut a door or window opening into a wall. `position` is 0..1 along the wall and is stored as wall-local meters. | `{ wallId, type: 'door' \| 'window', position, width, height }` | `{ openingId }` |
-| `set_zone` | Create a zone/room polygon on a level. | `{ levelId, polygon, label, properties? }` | `{ zoneId }` |
-| `duplicate_level` | Clone a level and all of its descendants. | `{ levelId }` | `{ newLevelId, newNodeIds[] }` |
-| `delete_node` | Delete a node; cascades when `cascade: true`. | `{ id, cascade? }` | `{ deletedIds: [] }` |
-| `undo` | Step back through temporal history. | `{ steps? }` | `{ undone: number }` |
-| `redo` | Step forward through temporal history. | `{ steps? }` | `{ redone: number }` |
-| `export_json` | Serialize the scene graph as JSON. | `{ pretty? }` | `{ json: string }` |
-| `export_glb` | Stubbed: GLB export requires the browser renderer. | — | throws `not_implemented` |
-| `validate_scene` | Zod-validate every node and parent-child integrity. | — | `{ valid, errors: { nodeId, path, message }[] }` |
-| `verify_scene` | High-level layout check with validation status, per-level counts, empty levels and practical issues. | — | `{ valid, levels[], issues, hasIssues }` |
-| `check_collisions` | Find overlapping items and out-of-bounds placements. | `{ levelId? }` | `{ collisions: { aId, bId, kind }[] }` |
-| `analyze_floorplan_image` | Vision tool: extract walls, rooms, and approximate dimensions from a floorplan image. | `{ image, scaleHint? }` | `{ walls, rooms, approximateDimensions, confidence }` |
-| `analyze_room_photo` | Vision tool: extract approximate dimensions and fixtures from a room photo. | `{ image }` | `{ approximateDimensions, identifiedFixtures, identifiedWindows }` |
+| `get_scene` | 返回完整场景图 | — | `{ nodes, rootNodeIds, collections }` |
+| `get_node` | 按 id 获取节点 | `{ id }` | 节点或 `InvalidParams` |
+| `describe_node` | 节点摘要（祖先、子节点数、属性） | `{ id }` | 摘要对象 |
+| `find_nodes` | 按类型/父/区域/楼层筛选 | `{ type?, parentId?, zoneId?, levelId? }` | `{ nodes }` |
+| `list_levels` | 列出楼层 | — | `{ activeSceneId, levels[] }` |
+| `get_level_summary` | 单层紧凑摘要 | `{ levelId? }` | 计数与列表 |
+| `get_walls` | 楼层墙体及门窗子节点 | `{ levelId? }` | `{ levelId, walls[] }` |
+| `get_zones` | 区域多边形与面积 | `{ levelId? }` | `{ levelId, zones[] }` |
+| `measure` | 两节点间距离/面积 | `{ fromId, toId }` | 度量结果 |
+| `search_assets` | 搜索内置物品目录 | `{ query, category? }` | `{ results, total }` |
+| `create_story_shell` | 由 footprint 创建单层外壳（墙、可选楼板/顶棚） | 见参数 | 创建的 id |
+| `create_stair_between_levels` | 创建楼梯及开洞 | 见参数 | 楼梯与开洞 id |
+| `create_roof` | 创建屋顶 | 见参数 | 屋顶相关 id |
+| `create_room` | 由多边形创建房间（区域、楼板、顶棚、墙） | 见参数 | 各 id 与面积 |
+| `add_door` / `add_window` | 在墙上添加门/窗 | 见参数 | 门窗 id |
+| `furnish_room` | 按房间类型布置家具 | 见参数 | 放置结果 |
+| `apply_patch` | 批量 create/update/delete/move | `{ patches }` | `{ applied }` |
+| `create_level` / `create_wall` / `place_item` | 创建楼层、墙、放置物品 | 见参数 | 新 id |
+| `cut_opening` | 在墙上开洞 | 见参数 | `{ openingId }` |
+| `set_zone` | 创建区域 | 见参数 | `{ zoneId }` |
+| `duplicate_level` | 克隆楼层及子树 | `{ levelId }` | 新 id 列表 |
+| `delete_node` | 删除节点（可级联） | `{ id, cascade? }` | `{ deletedIds }` |
+| `undo` / `redo` | 撤销/重做 | `{ steps? }` | 步数 |
+| `export_json` | 导出 JSON | `{ pretty? }` | `{ json }` |
+| `export_glb` | 存根：需浏览器渲染器 | — | `not_implemented` |
+| `validate_scene` / `verify_scene` | 校验场景 | — | 校验结果 |
+| `check_collisions` | 碰撞与越界检测 | `{ levelId? }` | 碰撞列表 |
+| `analyze_floorplan_image` | 从平面图提取墙/房间（需视觉采样） | `{ image }` | 提取结果 |
+| `analyze_room_photo` | 从房间照片提取尺寸与设备（需视觉采样） | `{ image }` | 提取结果 |
 
-The vision tools require the MCP host to support the sampling capability
-(`createMessage`). Hosts that don't will see a structured
-`sampling_unavailable` error.
+视觉工具需要 MCP 宿主支持 sampling（`createMessage`）；不支持时返回 `sampling_unavailable`。
 
-## Resources
+## 资源
 
-| URI | MIME | Purpose |
+| URI | MIME | 用途 |
 | --- | --- | --- |
-| `pascal://scene/current` | `application/json` | Full `{ nodes, rootNodeIds, collections }` snapshot. |
-| `pascal://scene/current/summary` | `text/markdown` | Human-readable summary with node counts, bounding box, and level areas. |
-| `pascal://agent/guide` | `text/markdown` | MCP-first construction workflow, scene invariants, and tool preferences for agents. |
-| `pascal://catalog/items` | `application/json` | Dependency-free built-in catalog subset for common residential furniture and fixtures. |
-| `pascal://constraints/{levelId}` | `application/json` | Slab footprints and wall polygons for the given level — useful as planner context. |
+| `pascal://scene/current` | `application/json` | 完整场景快照 |
+| `pascal://scene/current/summary` | `text/markdown` | 可读摘要 |
+| `pascal://agent/guide` | `text/markdown` | Agent 构建流程与工具偏好 |
+| `pascal://catalog/items` | `application/json` | 内置物品目录子集 |
+| `pascal://constraints/{levelId}` | `application/json` | 楼层约束（楼板轮廓、墙多边形） |
 
-## Prompts
+## 提示（Prompts）
 
-| Name | Args | Purpose |
+| 名称 | 参数 | 用途 |
 | --- | --- | --- |
-| `from_brief` | `{ brief: string, constraints?: string }` | Guided workflow for turning a prose brief (e.g. "2-bed apartment in 80 m²") into an incremental sequence of `apply_patch` calls starting from an empty site. |
-| `iterate_on_feedback` | `{ feedback: string }` | Minimal-diff instructions: examine the current scene, then propose the smallest patch set that satisfies the feedback. |
-| `renovation_from_photos` | `{ currentPhotos: string[], referencePhotos: string[], goals: string }` | Chains the vision tools with the scene mutation tools to produce a renovation plan grounded in photos. |
+| `from_brief` | `{ brief, constraints? }` | 从文字需求生成 `apply_patch` 序列 |
+| `iterate_on_feedback` | `{ feedback }` | 最小差异修改当前场景 |
+| `renovation_from_photos` | 照片与目标 | 结合视觉工具与变更工具生成改造方案 |
 
-## Limitations
+## 限制
 
-- `export_glb` returns `not_implemented`. GLB export depends on the Three.js
-  renderer and isn't reachable headlessly without a large additional effort.
-- Vision tools require MCP host sampling support. Claude Desktop supports
-  this; some MCP clients don't.
-- The built-in MCP catalog is intentionally small. Host applications can expose
-  their own richer catalog through additional tools/resources without requiring
-  the MCP package to depend on the editor UI bundle.
-- Systems (wall mitering, slab triangulation, CSG cutouts, roof / stair
-  generation) run inside React hooks in the editor. Headless mode doesn't
-  regenerate derived geometry — but all node data remains fully manipulable.
-  Consumers that need rendered geometry run `@pascal-app/viewer` in a browser
-  host.
-- Core's `loadAssetUrl` / `saveAsset` are browser-only; items that reference
-  `asset://<id>` URLs aren't resolvable in Node. Supply absolute URLs or
-  `data:` URLs for item assets if you need them usable outside the browser.
-- `dirtyNodes` accumulates in headless mode because no renderer consumes it.
-  Call `bridge.flushDirty()` if observability matters to your consumer.
+- `export_glb` 为 `not_implemented`，依赖 Three.js 渲染器。
+- 视觉工具需宿主 sampling 支持。
+- 内置 MCP 目录有意保持较小；宿主可扩展自有目录。
+- 墙斜接、楼板三角化、CSG 等系统在编辑器 React 钩子中运行；无头模式不重生派生几何，但节点数据仍可完整操作。需要渲染几何时在浏览器中运行 `@pascal-app/viewer`。
+- `loadAssetUrl` / `saveAsset` 仅浏览器可用；`asset://` 在 Node 中不可解析，需绝对 URL 或 `data:` URL。
+- 无头模式下 `dirtyNodes` 可能累积；需要时可调用 `bridge.flushDirty()`。
 
-## Development
+## 开发
 
 ```bash
 bun install
@@ -390,12 +292,12 @@ bun run --cwd packages/mcp build
 bun test
 ```
 
-Smoke-test the stdio binary end-to-end:
+端到端 smoke 测试：
 
 ```bash
 bun run --cwd packages/mcp smoke
 ```
 
-## License
+## 许可证
 
 MIT

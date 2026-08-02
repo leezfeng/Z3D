@@ -1,75 +1,76 @@
-# Contributing to Pascal Editor
+# 参与贡献
 
-Thanks for your interest in contributing! We welcome all kinds of contributions — bug fixes, new features, documentation, and ideas.
+欢迎提交缺陷修复、新功能、文档改进与建议。
 
-## Getting started
+## 开始之前
 
-### Prerequisites
+### 前置要求
 
-- [Bun](https://bun.sh/) 1.3+ (or Node.js 18+)
+- [Bun](https://bun.sh/) 1.3+（或 Node.js 18+）
 
-### Setup
+### 本地搭建
 
 ```bash
-git clone https://github.com/pascalorg/editor.git
-cd editor
+cd editor3D   # 进入本仓库根目录
 bun install
 bun dev
 ```
 
-The editor will be running at **http://localhost:3002**. That's it!
+浏览器打开 **http://localhost:8302** 即可。
 
-### Optional
+### 可选配置
 
-Copy `.env.example` to `.env` and add a Google Maps API key if you want address search functionality. The editor works fully without it.
+复制 `.env.example` 为 `.env` 并填入 Google Maps API Key 以启用地址搜索；不配置亦可正常使用。
 
-## Making changes
+## 修改代码
 
-### Code style
+### 代码风格
 
-We use [Biome](https://biomejs.dev/) for linting and formatting. Before submitting a PR:
+使用 [Biome](https://biomejs.dev/) 进行 lint 与格式化。提交前建议执行：
 
 ```bash
-bun check        # Check for issues
-bun check:fix    # Auto-fix issues
+bun check        # 检查问题
+bun check:fix    # 自动修复
 ```
 
-### Project structure
+### 项目结构
 
-| Package | What it does |
+| 包 | 职责 |
 |---------|-------------|
-| `packages/core` | Scene schema, state management, systems — no UI |
-| `packages/viewer` | 3D rendering with React Three Fiber |
-| `apps/editor` | The full editor app (Next.js) |
+| `packages/core` | 场景模式、状态管理、系统 — 无 UI |
+| `packages/viewer` | React Three Fiber 3D 渲染 |
+| `packages/editor` | 编辑工具与 UI 组件 |
+| `packages/nodes` | 内置节点定义与插件 |
+| `apps/editor` | 完整编辑器应用（Next.js） |
 
-A key rule: **`packages/viewer` must never import from `apps/editor`**. The viewer is a standalone component; editor-specific behavior is injected via props/children.
+重要规则：**`packages/viewer` 不得从 `apps/editor` 导入**。查看器为独立组件；编辑器行为通过 props/children 注入。
 
-### Building a plugin
+### 开发插件
 
-New node kinds and sidebar panels can ship as a plugin instead of editing the built-ins. Read [Create a plugin](https://editor.pascal.app/docs/developers/plugins) for the contract, and clone [`pascalorg/plugin-trees`](https://github.com/pascalorg/plugin-trees) as a worked example.
+新节点类型与侧栏面板可通过插件交付，而非直接改内置实现。参阅 `wiki/architecture/plugin-authoring.md` 了解 `Plugin` 契约与生命周期。
 
-## Submitting a PR
+## 提交 Pull Request
 
-1. **Fork the repo** and create a branch from `main`
-2. **Make your changes** and test locally with `bun dev`
-3. **Run `bun check`** to make sure linting passes
-4. **Open a PR** with a clear description of what changed and why
-5. **Link related issues** if applicable (e.g., "Fixes #42")
+1. 从 `main` 创建分支
+2. 本地用 `bun dev` 验证
+3. 运行 `bun check` 确保检查通过
+4. 打开 PR，说明**改了什么、为什么**
+5. 如有关联 issue，在描述中注明（例如「Fixes #42」）
 
-### PR tips
+### PR 建议
 
-- Keep PRs focused — one feature or fix per PR
-- Include screenshots or recordings for visual changes
-- If you're unsure about an approach, open an issue or discussion first
+- 单次 PR 聚焦一个功能或修复
+- 涉及 UI 的变更请附截图或录屏
+- 不确定实现方向时，可先开 issue 讨论
 
-## Reporting bugs
+## 报告缺陷
 
-Use the [Bug Report](https://github.com/pascalorg/editor/issues/new?template=bug_report.yml) template. Include steps to reproduce — this helps us fix things faster.
+请尽量提供：复现步骤、预期与实际行为、环境（OS、Bun/Node 版本）、相关截图或日志。
 
-## Suggesting features
+## 功能建议
 
-Use the [Feature Request](https://github.com/pascalorg/editor/issues/new?template=feature_request.yml) template, or start a [Discussion](https://github.com/pascalorg/editor/discussions) if you want to brainstorm first.
+描述使用场景与期望行为即可；大型改动建议先讨论再实现。
 
-## Questions?
+## 架构相关变更
 
-Head to [Discussions](https://github.com/pascalorg/editor/discussions) — we're happy to help!
+若改动涉及节点类型、工具、系统或 `packages/viewer` 边界，请先阅读 `wiki/architecture/README.md` 中对应页面，并遵守 `AGENTS.md` 中的分层约定。

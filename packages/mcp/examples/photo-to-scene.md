@@ -1,119 +1,39 @@
-# Floor-plan photo to Pascal scene
+# 平面图照片转场景
 
-The `photo_to_scene` orchestrator takes a single floor-plan photo and
-returns a saved, navigable Pascal scene. It chains vision (via MCP
-sampling) → scene build → save in one call, so an agent doesn't have to
-stitch three tools together manually.
+`photo_to_scene` 编排器将单张平面图照片转为可保存、可导航的场景，串联视觉分析（MCP sampling）→ 构建 → 保存。
 
-> **Note:** `photo_to_scene` uses MCP sampling to call the host's model.
-> Hosts that do not advertise `sampling` capability will receive a
-> structured `sampling_unavailable` error; fall back to the text-only
-> `from_brief` prompt in that case.
+> **注意：** 依赖宿主 `sampling` 能力。不支持时返回 `sampling_unavailable`；可改用纯文本 `from_brief`。
 
-## The brief
+## 用户场景
 
-A user drops a photo of a hand-drawn floor plan into the chat and types:
+用户上传手绘平面图并输入：「把这张图建成场景。」
 
-> **User:** here's a floor plan photo, turn it into a Pascal scene.
+## 工具调用
 
-## The tool call
-
-The agent reads the attachment as a data URI and issues a single tool call:
+Agent 将附件读为 data URI 并调用：
 
 ```jsonc
 // tool: photo_to_scene
 {
-  "name": "photo_to_scene",
-  "arguments": {
-    "image": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD...",
-    "scaleHint": "1 cm = 1 m, approx 20 m²",
-    "name": "Weekend flat"
-  }
+  "image": "data:image/png;base64,...",
+  "scaleHint": "total width about 12 m"
 }
 ```
 
-Optional knobs:
+## 返回
 
-- `save` (default `true`) — if `false`, the response includes `graph`
-  inline instead of persisting to the `SceneStore`.
-- `defaultWallThickness` (default `0.2` m) — used when the vision model
-  doesn't propose a per-wall thickness.
-- `defaultWallHeight` (default `2.6` m) — applied to every generated wall
-  since the vision schema only captures 2D geometry.
+- 新建或更新的场景 ID
+- 墙、房间多边形等提取摘要
+- 置信度与需人工核对项
 
-## What happens under the hood
+## 后续
 
-1. The orchestrator issues an MCP sampling request to the host with the
-   image and a structured JSON-only system prompt, mirroring
-   `analyze_floorplan_image`. The host's model returns walls, rooms, and
-   approximate dimensions as JSON.
-2. The reply is validated against a strict Zod schema. Unparseable or
-   schema-failing responses surface as `sampling_response_unparseable` /
-   `sampling_response_invalid` MCP errors.
-3. A fresh `SceneGraph` is built using the core schema factories: a
-   `site` → `building` → `level 0` skeleton, then one `WallNode` per
-   vision wall and one `ZoneNode` per vision room. Each node is
-   re-parsed with `AnyNode.safeParse`; invalid ones are dropped with a
-   warning appended to `notes`.
-4. `bridge.setScene(...)` swaps the live scene so any follow-up MCP call
-   (`find_nodes`, `measure`, `apply_patch`, ...) operates on the new
-   geometry.
-5. If `save: true`, the graph is persisted via `SceneStore.save` and the
-   response carries `sceneId` + `url: /scene/<id>`.
+1. `load_scene` 在 MCP 中继续编辑。
+2. 浏览器编辑器打开同库场景微调。
+3. `verify_scene` 检查空楼层、碰撞等。
 
-## The response
+## 限制
 
-```jsonc
-{
-  "sceneId": "scene_01hx8a...",
-  "url": "/scene/scene_01hx8a...",
-  "walls": 4,
-  "rooms": 1,
-  "confidence": 0.82
-}
-```
-
-When `save: false` instead:
-
-```jsonc
-{
-  "walls": 4,
-  "rooms": 1,
-  "confidence": 0.82,
-  "graph": {
-    "nodes": { /* flat id → node dict */ },
-    "rootNodeIds": ["site_..."],
-    "collections": {}
-  }
-}
-```
-
-If any wall or room failed schema validation, the response includes a
-`notes` string summarising what was dropped.
-
-## Opening the scene
-
-The user follows `url` in their browser:
-
-```
-https://your-pascal-host/scene/scene_01hx8a...
-```
-
-...and lands in the editor with the new scene loaded, camera auto-framed
-on the building footprint.
-
-## Follow-up prompts
-
-Because the bridge now holds the new scene, subsequent agent turns can
-operate on it without reloading:
-
-> **User:** add a door on the south wall between Living and Kitchen.
-
-The agent calls `find_nodes({ type: "wall" })`, picks the appropriate
-wall, and issues `cut_opening` — no extra wiring needed.
-
-## Takeaways
-
-- `photo_to_scene` is a one-shot primitive: one call, one scene.
-- Vision confidence is surfaced so the agent can warn the user.
-- v0.1 covers walls + zones; doors, windows, items are follow-up tools.
+- 照片角度、比例不明时尺寸为近似值。
+- 非矩形房间、斜墙需人工修正。
+- 物品不会从照片自动放置（需目录 `place_item`）。

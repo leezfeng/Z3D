@@ -1,97 +1,96 @@
 ---
 name: open-pr
-description: Open a pull request on pascalorg/editor using the repo's PR template. Use when the user asks to open/create a PR, push and PR, or ship a branch in the editor repo.
+description: 使用仓库 PR 模板创建 Pull Request。在用户要求开 PR、推送并 PR、或提交分支时使用。
 allowed-tools: Bash(git *) Bash(gh *) Read
 ---
 
-Open a pull request against `pascalorg/editor` from the current branch.
+从当前分支创建 Pull Request。
 
-## 1. Pre-flight
+## 1. 预检
 
 ```bash
-git status                # confirm working tree state
-git branch --show-current # confirm we're on a feature branch, not main
+git status
+git branch --show-current
 git log --oneline main..HEAD
 ```
 
-Stop if:
-- The current branch is `main`. Ask the user to create a feature branch first.
-- The branch has no commits ahead of `main`. Nothing to open a PR for.
-- There are uncommitted changes the user hasn't asked to commit.
+停止条件：
+- 当前分支为 `main` — 请先创建功能分支
+- 分支相对 `main` 无新提交
+- 存在用户未要求提交的未提交变更
 
-Run a build sanity check if the change is non-trivial:
+非 trivial 变更建议构建检查：
 
 ```bash
 bun typecheck
 bun build
 ```
 
-Don't open the PR with a broken build.
+构建失败时不要开 PR。
 
-## 2. Read the PR template
+## 2. 阅读 PR 模板
 
-The template is at `.github/pull_request_template.md`. Read it before composing the body — the section headings and checklist items are the source of truth, not your memory of them.
+模板位于 `.github/pull_request_template.md`。开 PR 前务必阅读 — 以模板章节为准。
 
 ```bash
 cat .github/pull_request_template.md
 ```
 
-Mirror the template exactly:
+严格对应模板结构：
 
-- `## What does this PR do?` — one paragraph or a short bullet list. Link related issues with `Fixes #123` when applicable.
-- `## How to test` — numbered, concrete reviewer steps (commands to run, what to click, expected outcome).
-- `## Screenshots / screen recording` — if the change is visual, paste a recording link or note that one will be added. If purely non-visual (refactor, internal API), say so explicitly so the reviewer knows nothing is missing.
-- `## Checklist` — copy the boxes verbatim, ticking the ones already verified.
+- `## 本 PR 做了什么？` — 一段或简短列表；关联 issue 用 `Fixes #123`
+- `## 如何验证` — 编号、可执行的审查步骤
+- `## 截图 / 录屏` — 视觉变更附链接；纯内部变更写明「无 UI 变更」
+- `## 检查清单` — 复制勾选框，勾选已验证项
 
-## 3. Push and open
+## 3. 推送并创建
 
 ```bash
 git push -u origin HEAD
 ```
 
-Check for an existing PR first:
+检查是否已有 PR：
 
 ```bash
 gh pr view --json number,url,title,body 2>/dev/null
 ```
 
-### 3a. No existing PR → create one
+### 3a. 无现有 PR → 创建
 
-Pass the body via HEREDOC to preserve markdown formatting:
+用 HEREDOC 传递 body：
 
 ```bash
-gh pr create --title "short, scope-prefixed title" --body "$(cat <<'EOF'
-## What does this PR do?
+gh pr create --title "简短、带范围前缀的标题" --body "$(cat <<'EOF'
+## 本 PR 做了什么？
 
-<one-paragraph description; link issues>
+<描述；关联 issue>
 
-## How to test
+## 如何验证
 
-1. <step>
-2. <step>
-3. <step>
+1. <步骤>
+2. <步骤>
 
-## Screenshots / screen recording
+## 截图 / 录屏
 
-<link or "N/A — non-visual change">
+<link 或「无 UI 变更」>
 
-## Checklist
+## 检查清单
 
-- [x] I've tested this locally with `bun dev`
-- [x] My code follows the existing code style (run `bun check` to verify)
-- [ ] I've updated relevant documentation (if applicable)
-- [x] This PR targets the `main` branch
+- [x] 已用 `bun dev` 本地验证
+- [x] 代码风格符合约定（`bun check`）
+- [ ] 已更新相关文档（如适用）
+- [x] 本 PR 目标分支为 `main`
 EOF
 )"
 ```
 
-Keep the title under ~70 characters. Use a scope prefix when there's an obvious one (`viewer:`, `core:`, `editor:`, `mcp:`).
+标题建议 70 字符内，可加范围前缀（`viewer:`、`core:`、`editor:`、`mcp:`）。
 
-### 3b. PR already exists → update its description
+### 3b. 已有 PR → 更新描述
 
-Do **not** recreate the PR. Refresh the existing body so it reflects everything currently on the branch, while keeping the template structure and any reviewer-meaningful state the user already set.
+勿重复创建。按当前分支内容刷新 body，保留模板结构与审查者有意义的状态。
 
-1. Capture the existing body and the full branch history:
+1. 获取现有 body 与分支历史：
 
    ```bash
    gh pr view --json number,body -q '.number, .body' > /tmp/existing-pr.txt
@@ -99,34 +98,22 @@ Do **not** recreate the PR. Refresh the existing body so it reflects everything 
    git diff --stat main..HEAD
    ```
 
-2. Reconstruct the body section-by-section. Keep the four template headings in the same order (`## What does this PR do?`, `## How to test`, `## Screenshots / screen recording`, `## Checklist`). For each section:
-
-   - **What does this PR do?** — rewrite from the *current* commits and diff on the branch, not from memory. Preserve any `Fixes #123` / `Refs #123` lines from the old body.
-   - **How to test** — regenerate concrete steps for the *current* behaviour. If a previous step is still valid, keep its wording; drop steps that no longer apply; add steps for new commits.
-   - **Screenshots / screen recording** — preserve the existing content verbatim (links, embedded images, "N/A — …"). Do not blank it out. Only change it if the user explicitly provided a new recording.
-   - **Checklist** — preserve the user's tick state (`[x]` vs `[ ]`) for every item that still exists in the template. Add any new template items as unchecked.
-
-   If the old body contains extra sections the template doesn't have (e.g. a manual "Notes" block), keep them at the end.
-
-3. Apply the update:
+2. 按四个模板标题逐节重建 body，保留旧 body 中的 `Fixes #123`。
+3. 更新：
 
    ```bash
    gh pr edit <number> --body "$(cat <<'EOF'
-   ## What does this PR do?
+   ## 本 PR 做了什么？
    …
    EOF
    )"
    ```
 
-   Use `gh pr edit --title` *only* if the branch's scope has clearly changed; otherwise leave the title alone.
+4. 输出 PR URL。
 
-4. Print the PR URL so the user can confirm the edit.
-
-## 4. Report
-
-Return:
+## 4. 回报
 
 - PR URL
-- Title used
-- Local typecheck/build status (if you ran them)
-- A note for the reviewer if anything in the checklist is left unchecked
+- 使用的标题
+- 本地 typecheck/build 结果（若已运行）
+- 检查清单中未勾选项说明

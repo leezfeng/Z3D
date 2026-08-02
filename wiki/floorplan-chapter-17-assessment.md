@@ -1,196 +1,108 @@
-# Floor Plan Chapter 17 Assessment
+# 平面图第 17 章对照评估
 
-## Purpose
+## 目的
 
-This document compares the guidance in `Chapter_17_Floor_Plan_Dimensions_and_Notes.pdf` with Pascal's current floor-plan implementation. It records what the chapter teaches, what the editor supports, and the product's intentional scope boundaries.
+本文对照 `Chapter_17_Floor_Plan_Dimensions_and_Notes.pdf` 中的制图指引与当前编辑器的平面图实现，记录章节要点、编辑器已支持能力及产品有意划定的范围边界。
 
-The review covered the full 19-page chapter and the floor-plan stack across:
+审查覆盖全书 19 页及平面图技术栈：
 
-- Core floor-plan, wall, opening, and measurement schemas.
-- The registry-owned `FloorplanGeometry` contract.
-- Editor 2D rendering and interaction layers.
-- Node-specific floor-plan builders.
-- Automatic wall and opening dimension planning.
-- Persistent measurements and smart measurement.
-- Door/window documentation and schedules.
-- Per-level PDF export.
+- 核心平面图、墙、开洞与测量模式
+- 注册表持有的 `FloorplanGeometry` 契约
+- 编辑器 2D 渲染与交互层
+- 各节点专用平面图构建器
+- 自动墙与开洞尺寸规划
+- 持久测量与智能测量
+- 门/窗标注与表
+- 按楼层 PDF 导出
 
-## What the chapter is teaching
+## 章节在讲什么
 
-The chapter is primarily about construction communication, not merely measuring geometry. Its main principles are:
+章节核心是**施工沟通**，而非仅测量几何。主要原则：
 
-1. A drawing must locate and size every construction-critical feature without requiring field workers to guess, scale the drawing, or perform unnecessary arithmetic.
-2. Dimensions must be organized into consistent strings that remain readable and uncrowded.
-3. The selected datum must match the construction method: centerline, face of stud, face of finish, masonry opening, rough opening, or another explicit reference.
-4. Dimension graphics must follow a consistent standard: thin lines, extension-line gaps, extension-line overshoot, uniform terminators, readable aligned text, and predictable spacing.
-5. Exterior strings normally progress from detailed opening/partition information to the overall building dimension.
-6. Local or specific notes identify individual features through leaders. General notes apply to the whole drawing and are normally numbered in a dedicated sheet area.
-7. Door/window schedules and feature notes may replace repeated dimensions when they communicate the information more clearly.
-8. Drawing scale, paper-space text size, line weight, and sheet composition are part of the construction-document contract.
-9. Curved, circular, masonry, concrete, and foundation-related construction require different dimension semantics from ordinary wood-frame walls.
+1. 图纸应定位并标注所有施工关键特征，避免现场猜测、比例换算或多余算术。
+2. 尺寸须组织为一致、可读、不拥挤的尺寸链。
+3. 基准须匹配施工方法：中心线、龙骨面、完成面、砌体洞口、粗洞口等。
+4. 尺寸图元须统一：细线、引出线间隙与出头、统一终止符、可读对齐文字、可预测间距。
+5. 外墙尺寸链通常从开洞/隔墙细节到建筑总尺寸递进。
+6. 局部注释用引线标识个体特征；一般注释适用于整图，常编号列于图幅专用区。
+7. 门/窗表与特征注释可在比重复尺寸更清晰时替代尺寸。
+8. 比例、图幅文字大小、线宽与图面编排属于施工文件契约的一部分。
+9. 曲线、圆形、砌体、混凝土与基础构造的尺寸语义与普通木框架墙不同。
 
-## Current implementation
+## 当前实现
 
-### Automatic construction dimensions
+### 自动施工尺寸
 
-`packages/nodes/src/wall/construction-dimensions.ts` already produces coordinated level-wide construction dimensions. The exterior hierarchy includes:
+`packages/nodes/src/wall/construction-dimensions.ts` 已生成协调的楼层级施工尺寸。外墙层级包括：
 
-1. Opening widths.
-2. Door and window center locations.
-3. Intersecting partition references.
-4. Structural columns.
-5. Facade jogs, projections, and recesses.
-6. Overall facade dimensions.
-7. A structural overall dimension when an exterior column row extends beyond the wall envelope.
+1. 开洞宽度
+2. 门/窗中心位置
+3. 相交隔墙参考
+4. 结构柱
+5. 立面凹凸、突出与凹进
+6. 立面总尺寸
+7. 当外柱列超出墙包络时的结构总尺寸
 
-The planner also supports:
+规划器还支持：共线外墙段、断开立面段、斜外墙、外侧分类、墙厚感知隔墙参考、内部分隔墙链（含墙分割后元数据陈旧的围合隔墙）、四向外立面细分链、宿主门/窗宽度、相邻墙面之间的内净跨、抑制极短误段、模型几何变更时的关联更新。
 
-- Collinear wall runs that form one facade.
-- Disconnected facade runs.
-- Angled exterior walls.
-- Exterior-side classification.
-- Wall-thickness-aware partition references.
-- Interior partition strings, including geometrically enclosed partitions whose side metadata remains stale after wall splitting.
-- Subdivision chains on every exterior orientation when internal walls divide a facade into multiple runs.
-- Hosted door and window widths.
-- Interior clear spans bounded by adjacent wall faces.
-- Suppression of very short accidental segments.
-- Associative updates when the contributing model geometry changes.
+`packages/nodes/src/wall/floorplan.ts` 将上述尺寸集成进注册表驱动的墙平面图构建器。
 
-`packages/nodes/src/wall/floorplan.ts` integrates these dimensions into the registry-driven wall floor-plan builder.
+### 尺寸图元
 
-### Dimension graphics
+`packages/editor/src/components/editor-2d/renderers/floorplan-dimension-renderer.tsx` 实现多项章节约定：对齐尺寸线、特征与引出线间隙、引出线超出尺寸线、45° 建筑斜线终止符、细线、文字在尺寸线上方、平面图旋转时文字可读、阶梯立面显式对齐基线、编辑/出图双展示配置、出图用真实墙厚而编辑模式保持交互可读性、PDF 纸空间文字/刻度/间隙/出头/标签偏移、出图整毫米无 `mm` 后缀而交互仍用米、短段数值放不下时置于刻度外侧等。
 
-`packages/editor/src/components/editor-2d/renderers/floorplan-dimension-renderer.tsx` implements several conventions from the chapter:
+### 自动注释布局
 
-- Aligned dimension lines.
-- A gap between the feature and extension line.
-- Extension lines that pass beyond the dimension line.
-- Consistent 45-degree architectural slash terminators.
-- Thin dimension and extension lines.
-- Text above the dimension line.
-- Text that remains readable when the plan is rotated.
-- Explicit aligned baselines for stepped facade dimensions.
-- Separate edit and document presentation profiles.
-- True modeled wall thickness in document output while retaining interactive legibility in edit mode.
-- Paper-space dimension text, tick, extension-gap, overshoot, and label-offset sizing in PDF output.
-- Whole-millimetre document notation without an `mm` suffix, while retaining metre notation in the interactive editor.
-- Short-segment values outside the dimension ticks when the value cannot fit inside.
+`packages/editor/src/components/editor-2d/renderers/floorplan-annotation-layout.ts` 在实时平面图与 PDF 中解决自动尺寸值碰撞：标签间距、远串优先、沿尺寸链平移、门/窗标记障碍、墙/角/门扇/窗/柱语义障碍、斜墙对角采样边界、短值外侧端/起放置、基线延伸与引线等。原橙/红碰撞叠加层已移除。
 
-### Automatic annotation layout
+`packages/nodes/src/shared/construction-length.ts` 以英尺、英寸与十六分之一分数格式化英制施工尺寸。
 
-`packages/editor/src/components/editor-2d/renderers/floorplan-annotation-layout.ts` now resolves automatic dimension-value collisions in both the live floor plan and PDF composition. It supports:
+### 持久测量
 
-- Label-to-label separation, including dense clusters.
-- Stable same-string drawing order and priority for farther-out architectural strings.
-- Movement along the dimension string before crossing into an adjacent tier.
-- Fixed door/window mark pills as obstacles.
-- Semantic architectural obstacles for walls, wall corners, door symbols and swing envelopes, windows, and columns.
-- Sampled diagonal wall outlines, avoiding the oversized screen-aligned bounds produced by rotated walls.
-- Outside-end placement for short values, followed by outside-start when the end side is blocked.
-- Matching baseline extensions when a short value changes sides.
-- A leader and true tick-to-tick baseline when both outside positions require further relocation.
+现有测量系统广于章节制图示例：距离、角度、面积、周长、棱柱体积、自由/关联语义锚点、墙/屋顶/楼板/顶棚/区域/场地特征、几何变更时 live 更新、悬空引用展示与显式断开、2D/3D 起草编辑、智能瞬态测量报告。架构见 `wiki/architecture/measurements.md`。这些仍为分析注释，非建筑施工尺寸链。
 
-The former orange/red dashed collision overlay was removed because it displayed stale pre-layout conflicts on top of labels that the automatic resolver had already made readable.
+### 手动施工尺寸
 
-`packages/nodes/src/shared/construction-length.ts` formats imperial construction dimensions using feet, inches, and reduced fractions rounded to the nearest sixteenth.
+编辑器在专家模式提供关联式 `ConstructionDimensionNode`：语义参考或自由点、点到点/连续/半径/直径/中心标记/弦/弧长/角度/坐标尺寸、基线放置与移动、见证参考重定位、段抑制/恢复、宿主几何变更时保持关联。手动施工尺寸在实时平面图与 PDF 中渲染，可见性独立于自动尺寸与分析测量。
 
-### Persistent measurements
+### 门/窗文档
 
-The existing measurement system is broader than the chapter's drafting examples. It supports:
+`packages/nodes/src/shared/opening-documentation.ts`：自动门/窗标记、显式覆盖、重复标记警告、标记气泡与引线、门/窗表、名义尺寸、可选核实粗洞口、窗台/窗头高度、门操作/框/五金字段。粗洞口字段有意可选，不从名义模型开洞尺寸臆造。
 
-- Distance.
-- Angle.
-- Area.
-- Perimeter.
-- Prism volume.
-- Free and associative semantic anchors.
-- Wall, roof, slab, ceiling, zone, and site features.
-- Live updates when referenced geometry changes.
-- Dangling-reference presentation and explicit detach behavior.
-- 2D and 3D drafting and editing.
-- Smart transient measurement reports.
+### 房间、楼梯与其他图元
 
-The architecture is documented in `wiki/architecture/measurements.md`. These measurements remain analysis annotations rather than architectural construction-dimension strings.
+- 建筑房间区域：名称编号、装修与占用元数据、净高、净尺寸、房间表；通用彩色区域仍可用于非房间用途。
+- 楼梯：足迹、踏步、方向箭头；尚无完整施工楼梯注释。
+- 柱：可为自动外墙串贡献结构中心参考。
+- 通用平面图注册表通过统一几何契约渲染墙、门、窗、楼板、顶棚、区域、屋顶、楼梯、柱、家具、MEP 与注释节点。
 
-### Manual construction dimensions
+### PDF 导出
 
-The editor provides a dedicated associative `ConstructionDimensionNode` for architectural drafting in Expert mode. A drafter can:
+`packages/editor/src/lib/floorplan/floorplan-export.tsx`：按楼层 PDF、北向上且考虑建筑旋转、全图/仅结构范围、门/窗表页、与实时构建器一致的注册表几何、非缩放 SVG 转 PDF、全图导出保留持久测量标签、尊重测量可见性偏好、出图墙厚、出图公制与纸空间尺寸、与实时平面图相同的自动注释碰撞布局。导出有意适配 A4 横向单页。
 
-- Pick stable semantic references or free points.
-- Create point-to-point, continuous, radius, diameter, center-mark, chord, arc-length, angular, and coordinate dimensions.
-- Place and later move the dimension baseline.
-- Reposition individual witness references.
-- Suppress or restore individual segments.
-- Keep dimensions associated with their host geometry as walls, openings, and other supported elements change.
+## 有意范围边界
 
-Manual construction dimensions render in the live floor plan and PDF output, and their visibility is controlled independently from automatic dimensions and analysis measurements.
+### 墙使用单一模型厚度
 
-### Door and window documentation
+`WallNode` 存总厚度与饰面材质，不单独建模龙骨、面层、贴面、空气层、砌块或衬板。面基准尺寸引用模型墙面而非单独施工层。
 
-`packages/nodes/src/shared/opening-documentation.ts` provides:
+### 导出采用支持的适配页展示
 
-- Deterministic automatic door and window marks.
-- Explicit mark overrides.
-- Duplicate explicit-mark warnings.
-- Mark bubbles and leaders.
-- Door schedules.
-- Window schedules.
-- Nominal dimensions.
-- Optional verified rough-opening dimensions.
-- Window sill and head heights.
-- Door operation, frame, and hardware fields.
+PDF 将各平面图适配 A4 横向。施工尺寸、测量、注释文字、房间标签、标记气泡与线型使用现有出图展示配置。
 
-The rough-opening fields intentionally remain optional rather than being invented from the nominal modeled opening size.
+### 自动注释放置使用当前障碍集
 
-### Rooms, stairs, and other plan graphics
+自动放置处理相邻标签、短值、开洞标记、墙/角/门扇/窗/柱与房间标签。绘图员可固定标签位置、双击重置、抑制手动尺寸段。
 
-- Architectural room zones provide room names and numbers, finish and occupancy metadata, ceiling heights, clear dimensions, and room schedules. Generic colored zones remain available for non-room uses.
-- Stairs render footprints, treads, and direction arrows, but do not yet emit a complete construction stair note.
-- Columns can contribute structural center references to automatic exterior strings.
-- The generic floor-plan registry already renders walls, doors, windows, slabs, ceilings, zones, roofs, stairs, columns, furniture, MEP nodes, and annotation nodes through a common geometry contract.
+## 不宜盲目照搬的内容
 
-### PDF export
+章节发表于 2012 年，示例尺寸与净距是有用的制图与设计参考，**不应视为现行规范要求**。
 
-`packages/editor/src/lib/floorplan/floorplan-export.tsx` currently provides:
+走廊、设备、门、楼梯、电器或房间净距检查的实现应：
 
-- Per-level PDF plan pages.
-- North-up orientation that accounts for building rotation.
-- Full and structure-only export scopes.
-- Door and window schedule pages.
-- Registry-driven geometry matching the live floor-plan builders.
-- Conversion of non-scaling SVG strokes for PDF output.
-- Preservation of persistent measurement value labels in full export.
-- Respect for the existing measurement-visibility preference.
-- Document-purpose wall rendering at modeled thickness.
-- Document metric notation and paper-space sizing for dimensions, measurement labels, room labels, annotation text, mark bubbles, and annotation linework.
-- The same automatic annotation collision layout used by the live floor plan.
+- 按司法辖区与标准配置可配置
+- 在规范出处不明时以建议/核验结果呈现
+- 避免将厂商依赖的粗洞口或产品尺寸当作通用事实
+- 避免因「惯例标准」而静默省略尺寸
 
-The export intentionally fits the plan to an A4 landscape page.
-
-## Intentional scope boundaries
-
-### Walls use one modeled thickness
-
-`WallNode` stores one total thickness and finish materials. It does not model separate studs, sheathing, finish layers, veneer, air space, concrete block, or furring. Face-based dimensions therefore reference the modeled wall face rather than a separately proven construction layer.
-
-### Export uses the supported fitted-page presentation
-
-PDF export fits each supported plan to an A4 landscape page. Construction dimensions, measurements, annotation text, room labels, mark bubbles, and annotation linework use the existing document presentation profiles.
-
-### Automatic annotation placement uses its current obstacle set
-
-Automatic placement handles adjacent labels, short values, opening marks, walls, wall corners, door symbols and swings, windows, columns, and room labels. Drafters can pin a label position, reset it with a double-click, and suppress individual manual-dimension segments.
-
-## Features that should not be copied blindly
-
-The chapter was published in 2012. Its example sizes and clearances are useful drafting and design references, but they should not be treated as current building-code requirements.
-
-Any implementation of hallway, fixture, door, stair, appliance, or room-clearance checks should:
-
-- Be configurable by jurisdiction and standard profile.
-- Be presented as an advisory or verification result unless code provenance is known.
-- Avoid embedding manufacturer-dependent rough openings or product sizes as universal facts.
-- Avoid silently omitting dimensions merely because a feature is commonly considered standard.
-
-The product should prefer explicit model data, verified manufacturer data, and user-controlled documentation policies.
+产品应优先显式模型数据、经核实的厂商数据与用户可控的文档策略。

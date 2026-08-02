@@ -1,39 +1,22 @@
-# Changelog
+# 更新日志
 
-All notable changes to `@pascal-app/mcp` will be documented in this file.
+`@pascal-app/mcp` 的所有重要变更记录于此。
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
 ## [0.1.0] - 2026-04-18
 
-### Added
+### 新增
 
-- Initial release.
-- `SceneBridge` headless adapter for `@pascal-app/core` with RAF polyfill so
-  the Zustand store and Zundo temporal middleware run cleanly in Node.
-- 19 MCP tools covering scene querying (`get_scene`, `get_node`,
-  `describe_node`, `find_nodes`, `measure`), mutation (`apply_patch`,
-  `create_level`, `create_wall`, `place_item`, `cut_opening`, `set_zone`,
-  `duplicate_level`, `delete_node`), undo/redo (`undo`, `redo`), export
-  (`export_json`, `export_glb`), validation (`validate_scene`,
-  `check_collisions`), plus 2 vision tools (`analyze_floorplan_image`,
-  `analyze_room_photo`) backed by MCP sampling.
-- 4 MCP resources: `pascal://scene/current`,
-  `pascal://scene/current/summary`, `pascal://catalog/items`, and
-  `pascal://constraints/{levelId}`.
-- 3 MCP prompts: `from_brief`, `iterate_on_feedback`, and
-  `renovation_from_photos`.
-- stdio and Streamable HTTP transports.
-- `pascal-mcp` CLI binary with `--stdio`, `--http --port`, and `--scene`
-  flags.
-- Local `SqliteSceneStore` backed by built-in SQLite drivers (`bun:sqlite` in
-  the MCP CLI, `node:sqlite` in the Next.js editor server), with WAL mode,
-  transaction-scoped optimistic locking, revision rows, and shared
-  `PASCAL_DATA_DIR` / `PASCAL_DB_PATH` configuration for MCP and the editor.
+- 初始发布。
+- `SceneBridge` 无头适配器，配合 RAF polyfill，使 Zustand 与 Zundo 在 Node 中正常运行。
+- 19 个 MCP 工具：场景查询（`get_scene`、`get_node` 等）、变更（`create_wall`、`place_item`、`apply_patch` 等）、undo/redo、`export_json`、`validate_scene` 等。
+- MCP 资源：`pascal://scene/current`、`pascal://agent/guide`、`pascal://catalog/items` 等。
+- 提示：`from_brief`、`iterate_on_feedback`、`renovation_from_photos`。
+- stdio 与 HTTP 传输；本地 SQLite 场景存储。
+- 视觉工具（需宿主 sampling）：`analyze_floorplan_image`、`analyze_room_photo`。
 
-### Removed
+### 说明
 
-- Supabase storage adapter, SQL migrations, and the `@supabase/supabase-js`
-  runtime dependency.
-- Committed MCP `test-reports/` development artifacts.
+- `export_glb` 为存根（依赖浏览器渲染器）。
+- 内置 MCP 物品目录有意保持较小。

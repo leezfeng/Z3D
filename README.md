@@ -1,19 +1,12 @@
-# Pascal Editor
+# 3D 建筑编辑器
 
-A 3D building editor built with React Three Fiber and WebGPU.
+基于 React Three Fiber 与 WebGPU 的 3D 建筑场景编辑器。
 
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![npm @pascal-app/core](https://img.shields.io/npm/v/@pascal-app/core?label=%40pascal-app%2Fcore)](https://www.npmjs.com/package/@pascal-app/core)
-[![npm @pascal-app/viewer](https://img.shields.io/npm/v/@pascal-app/viewer?label=%40pascal-app%2Fviewer)](https://www.npmjs.com/package/@pascal-app/viewer)
-[![Discord](https://img.shields.io/badge/Discord-Join%20Server-5865F2?logo=discord&logoColor=white)](https://discord.gg/SaBRA9t2)
-[![X (Twitter)](https://img.shields.io/badge/follow-%40pascal__app-black?logo=x&logoColor=white)](https://x.com/pascal_app)
 
-https://github.com/user-attachments/assets/8b50e7cf-cebe-4579-9cf3-8786b35f7b6b
+## 使用已发布的包
 
-## Using Published Packages
-
-The viewer runtime and built-in node definitions are separate packages. Install the full built-in
-viewer set, then load the built-in plugin once before mounting `<Viewer>`:
+查看器运行时与内置节点定义分属不同包。安装完整的内置查看器依赖后，在挂载 `<Viewer>` 之前加载一次内置插件：
 
 ```bash
 npm install @pascal-app/core @pascal-app/viewer @pascal-app/editor @pascal-app/nodes
@@ -26,107 +19,106 @@ import { builtinPlugin } from '@pascal-app/nodes'
 await loadPlugin(builtinPlugin)
 ```
 
-See the [`@pascal-app/viewer` quick start](packages/viewer/README.md#usage) for a React example.
+React 示例见 [`@pascal-app/viewer` 快速入门](packages/viewer/README.md#usage)。
 
+## 仓库架构
 
-## Repository Architecture
-
-This is a Turborepo monorepo with four main runtime packages:
+本仓库为 Turborepo 单体仓库，包含四个主要运行时包：
 
 ```
 editor/
 ├── apps/
-│   └── editor/          # Next.js application
+│   └── editor/          # Next.js 应用
 ├── packages/
-│   ├── core/            # Schemas, scene state, and registry contracts
-│   ├── viewer/          # 3D rendering runtime and shared systems
-│   ├── editor/          # Editing tools and UI components
-│   ├── nodes/           # Built-in node definitions, renderers, and systems
-│   └── ui/              # Shared UI components
+│   ├── core/            # 模式、场景状态与注册表契约
+│   ├── viewer/          # 3D 渲染运行时与共享系统
+│   ├── editor/          # 编辑工具与 UI 组件
+│   ├── nodes/           # 内置节点定义、渲染器与系统
+│   └── ui/              # 共享 UI 组件
 ```
 
-### Separation of Concerns
+### 职责划分
 
-| Package | Responsibility |
+| 包 | 职责 |
 |---------|---------------|
-| **@pascal-app/core** | Node schemas, scene state (Zustand), registry contracts, spatial queries, and event bus |
-| **@pascal-app/viewer** | 3D rendering via React Three Fiber, shared render systems, default camera/controls, and post-processing |
-| **@pascal-app/editor** | Editing tools, panels, selection, and direct-manipulation UI |
-| **@pascal-app/nodes** | Built-in registry plugin with node definitions, renderers, geometry, and systems |
-| **apps/editor** | Standalone Next.js host for the editor packages |
+| **@pascal-app/core** | 节点模式、场景状态（Zustand）、注册表契约、空间查询与事件总线 |
+| **@pascal-app/viewer** | 基于 React Three Fiber 的 3D 渲染、共享渲染系统、默认相机/控制与后期处理 |
+| **@pascal-app/editor** | 编辑工具、面板、选择与直接操作 UI |
+| **@pascal-app/nodes** | 内置注册表插件：节点定义、渲染器、几何与系统 |
+| **apps/editor** | 独立 Next.js 宿主，组装上述编辑器包 |
 
-The **viewer** renders the scene with sensible defaults. The **editor** extends it with interactive tools, selection management, and editing capabilities.
+**viewer** 负责以合理默认值渲染场景；**editor** 在其之上扩展交互工具、选择管理与编辑能力。
 
-### Stores
+### 状态仓库（Stores）
 
-Each package has its own Zustand store for managing state:
+各包使用独立的 Zustand 仓库管理状态：
 
-| Store | Package | Responsibility |
-|-------|---------|----------------|
-| `useScene` | `@pascal-app/core` | Scene data: nodes, root IDs, dirty nodes, CRUD operations. Persisted to IndexedDB with undo/redo via Zundo. |
-| `useViewer` | `@pascal-app/viewer` | Viewer state: current selection (building/level/zone IDs), level display mode (stacked/exploded/solo), camera mode. |
-| `useEditor` | `apps/editor` | Editor state: active tool, structure layer visibility, panel states, editor-specific preferences. |
+| Store | 包 | 职责 |
+|-------|---------|---------------|
+| `useScene` | `@pascal-app/core` | 场景数据：节点、根 ID、脏节点、CRUD。通过 IndexedDB 持久化，Zundo 提供撤销/重做 |
+| `useViewer` | `@pascal-app/viewer` | 查看器状态：当前选择（建筑/楼层/区域 ID）、楼层显示模式（堆叠/展开/单层）、相机模式 |
+| `useEditor` | `apps/editor` | 编辑器状态：当前工具、结构层可见性、面板状态与编辑器偏好 |
 
-**Access patterns:**
+**访问方式：**
 
 ```typescript
-// Subscribe to state changes (React component)
+// 在 React 组件中订阅
 const nodes = useScene((state) => state.nodes)
 const levelId = useViewer((state) => state.selection.levelId)
 const activeTool = useEditor((state) => state.tool)
 
-// Access state outside React (callbacks, systems)
+// 在回调、系统等非 React 上下文中
 const node = useScene.getState().nodes[id]
 useViewer.getState().setSelection({ levelId: 'level_123' })
 ```
 
 ---
 
-## Core Concepts
+## 核心概念
 
-### Nodes
+### 节点（Nodes）
 
-Nodes are the data primitives that describe the 3D scene. All nodes extend `BaseNode`:
+节点是描述 3D 场景的数据原语，均扩展 `BaseNode`：
 
 ```typescript
 BaseNode {
-  id: string              // Auto-generated with type prefix (e.g., "wall_abc123")
-  type: string            // Discriminator for type-safe handling
-  parentId: string | null // Parent node reference
+  id: string              // 带类型前缀自动生成（如 "wall_abc123"）
+  type: string            // 类型判别，用于类型安全处理
+  parentId: string | null // 父节点引用
   visible: boolean
-  camera?: Camera         // Optional saved camera position
-  metadata?: JSON         // Arbitrary metadata (e.g., { isTransient: true })
+  camera?: Camera         // 可选的保存相机位置
+  metadata?: JSON         // 任意元数据（如 { isTransient: true }）
 }
 ```
 
-**Node Hierarchy:**
+**节点层级：**
 
 ```
-Site
-└── Building
-    └── Level
-        ├── Wall → Item (doors, windows)
-        ├── Slab
-        ├── Ceiling → Item (lights)
-        ├── Roof
-        ├── Zone
-        ├── Scan (3D reference)
-        └── Guide (2D reference)
+Site（场地）
+└── Building（建筑）
+    └── Level（楼层）
+        ├── Wall（墙） → Item（门、窗等）
+        ├── Slab（楼板）
+        ├── Ceiling（顶棚） → Item（灯具等）
+        ├── Roof（屋顶）
+        ├── Zone（区域/房间）
+        ├── Scan（3D 参考扫描）
+        └── Guide（2D 参考图）
 ```
 
-Nodes are stored in a **flat dictionary** (`Record<id, Node>`), not a nested tree. Parent-child relationships are defined via `parentId` and `children` arrays.
+节点以**扁平字典**（`Record<id, Node>`）存储，而非嵌套树；父子关系通过 `parentId` 与 `children` 数组定义。
 
 ---
 
-### Scene State (Zustand Store)
+### 场景状态（Zustand Store）
 
-The scene is managed by a Zustand store in `@pascal-app/core`:
+场景由 `@pascal-app/core` 中的 Zustand 仓库管理：
 
 ```typescript
 useScene.getState() = {
-  nodes: Record<id, AnyNode>,  // All nodes
-  rootNodeIds: string[],       // Top-level nodes (sites)
-  dirtyNodes: Set<string>,     // Nodes pending system updates
+  nodes: Record<id, AnyNode>,  // 全部节点
+  rootNodeIds: string[],       // 顶层节点（场地）
+  dirtyNodes: Set<string>,     // 待系统更新的节点
 
   createNode(node, parentId),
   updateNode(id, updates),
@@ -134,19 +126,19 @@ useScene.getState() = {
 }
 ```
 
-**Middleware:**
-- **Persist** - Saves to IndexedDB (excludes transient nodes)
-- **Temporal** (Zundo) - Undo/redo with 50-step history
+**中间件：**
+- **Persist** — 写入 IndexedDB（排除临时节点）
+- **Temporal**（Zundo）— 撤销/重做，50 步历史
 
 ---
 
-### Scene Registry
+### 场景注册表（Scene Registry）
 
-The registry maps node IDs to their Three.js objects for fast lookup:
+注册表将节点 ID 映射到 Three.js 对象，便于快速查找：
 
 ```typescript
 sceneRegistry = {
-  nodes: Map<id, Object3D>,    // ID → 3D object
+  nodes: Map<id, Object3D>,    // ID → 3D 对象
   byType: {
     wall: Set<id>,
     item: Set<id>,
@@ -156,24 +148,24 @@ sceneRegistry = {
 }
 ```
 
-Renderers register their refs using the `useRegistry` hook:
+渲染器通过 `useRegistry` 注册引用：
 
 ```tsx
 const ref = useRef<Mesh>(null!)
 useRegistry(node.id, 'wall', ref)
 ```
 
-This allows systems to access 3D objects directly without traversing the scene graph.
+系统可直接访问 3D 对象，无需遍历场景图。
 
 ---
 
-### Node Renderers
+### 节点渲染器（Node Renderers）
 
-Renderers are React components that create Three.js objects for each node type:
+渲染器是为各节点类型创建 Three.js 对象的 React 组件：
 
 ```
 SceneRenderer
-└── NodeRenderer (dispatches by type)
+└── NodeRenderer（按类型分发）
     ├── BuildingRenderer
     ├── LevelRenderer
     ├── WallRenderer
@@ -183,12 +175,13 @@ SceneRenderer
     └── ...
 ```
 
-**Pattern:**
-1. Renderer creates a placeholder mesh/group
-2. Registers it with `useRegistry`
-3. Systems update geometry based on node data
+**模式：**
+1. 渲染器创建占位 mesh/group
+2. 通过 `useRegistry` 注册
+3. 系统根据节点数据更新几何
 
-Example (simplified):
+示例（简化）：
+
 ```tsx
 const WallRenderer = ({ node }) => {
   const ref = useRef<Mesh>(null!)
@@ -196,7 +189,7 @@ const WallRenderer = ({ node }) => {
 
   return (
     <mesh ref={ref}>
-      <boxGeometry args={[0, 0, 0]} />  {/* Replaced by WallSystem */}
+      <boxGeometry args={[0, 0, 0]} />  {/* 由 WallSystem 替换 */}
       <meshStandardMaterial />
       {node.children.map(id => <NodeRenderer key={id} nodeId={id} />)}
     </mesh>
@@ -206,36 +199,37 @@ const WallRenderer = ({ node }) => {
 
 ---
 
-### Systems
+### 系统（Systems）
 
-Systems are React components that run in the render loop (`useFrame`) to update geometry and transforms. They process **dirty nodes** marked by the store.
+系统在渲染循环（`useFrame`）中运行，更新几何与变换，处理仓库标记的**脏节点**。
 
-**Core Systems (in `@pascal-app/core`):**
+**核心系统（`@pascal-app/core`）：**
 
-| System | Responsibility |
+| 系统 | 职责 |
 |--------|---------------|
-| `WallSystem` | Generates wall geometry with mitering and CSG cutouts for doors/windows |
-| `SlabSystem` | Generates floor geometry from polygons |
-| `CeilingSystem` | Generates ceiling geometry |
-| `RoofSystem` | Generates roof geometry |
-| `ItemSystem` | Positions items on walls, ceilings, or floors (slab elevation) |
+| `WallSystem` | 生成墙体几何，含斜接与门/窗 CSG 开洞 |
+| `SlabSystem` | 由多边形生成楼板几何 |
+| `CeilingSystem` | 生成顶棚几何 |
+| `RoofSystem` | 生成屋顶几何 |
+| `ItemSystem` | 在墙、顶棚或楼板面上定位物品 |
 
-**Viewer Systems (in `@pascal-app/viewer`):**
+**查看器系统（`@pascal-app/viewer`）：**
 
-| System | Responsibility |
+| 系统 | 职责 |
 |--------|---------------|
-| `LevelSystem` | Handles level visibility and vertical positioning (stacked/exploded/solo modes) |
-| `ScanSystem` | Controls 3D scan visibility |
-| `GuideSystem` | Controls guide image visibility |
+| `LevelSystem` | 楼层可见性与垂直定位（堆叠/展开/单层模式） |
+| `ScanSystem` | 控制 3D 扫描可见性 |
+| `GuideSystem` | 控制参考图可见性 |
 
-**Processing Pattern:**
+**处理模式：**
+
 ```typescript
 useFrame(() => {
   for (const id of dirtyNodes) {
     const obj = sceneRegistry.nodes.get(id)
     const node = useScene.getState().nodes[id]
 
-    // Update geometry, transforms, etc.
+    // 更新几何、变换等
     updateGeometry(obj, node)
 
     dirtyNodes.delete(id)
@@ -245,39 +239,40 @@ useFrame(() => {
 
 ---
 
-### Dirty Nodes
+### 脏节点（Dirty Nodes）
 
-When a node changes, it's marked as **dirty** in `useScene.getState().dirtyNodes`. Systems check this set each frame and only recompute geometry for dirty nodes.
+节点变更时会被标记为**脏**并加入 `useScene.getState().dirtyNodes`。系统每帧检查该集合，仅对脏节点重算几何。
 
 ```typescript
-// Automatic: createNode, updateNode, deleteNode mark nodes dirty
+// 自动：createNode、updateNode、deleteNode 会标记脏节点
 useScene.getState().updateNode(wallId, { thickness: 0.2 })
-// → wallId added to dirtyNodes
-// → WallSystem regenerates geometry next frame
-// → wallId removed from dirtyNodes
+// → wallId 加入 dirtyNodes
+// → 下一帧 WallSystem 重新生成几何
+// → wallId 从 dirtyNodes 移除
 ```
 
-**Manual marking:**
+**手动标记：**
+
 ```typescript
 useScene.getState().dirtyNodes.add(wallId)
 ```
 
 ---
 
-### Event Bus
+### 事件总线（Event Bus）
 
-Inter-component communication uses a typed event emitter (mitt):
+组件间通信使用类型化事件发射器（mitt）：
 
 ```typescript
-// Node events
+// 节点事件
 emitter.on('wall:click', (event) => { ... })
 emitter.on('item:enter', (event) => { ... })
 emitter.on('zone:context-menu', (event) => { ... })
 
-// Grid events (background)
+// 网格事件（背景）
 emitter.on('grid:click', (event) => { ... })
 
-// Event payload
+// 事件载荷
 NodeEvent {
   node: AnyNode
   position: [x, y, z]
@@ -289,9 +284,9 @@ NodeEvent {
 
 ---
 
-### Spatial Grid Manager
+### 空间网格管理器（Spatial Grid Manager）
 
-Handles collision detection and placement validation:
+处理碰撞检测与放置校验：
 
 ```typescript
 spatialGridManager.canPlaceOnFloor(levelId, position, dimensions, rotation)
@@ -299,152 +294,155 @@ spatialGridManager.canPlaceOnWall(wallId, t, height, dimensions)
 spatialGridManager.getSlabElevationAt(levelId, x, z)
 ```
 
-Used by item placement tools to validate positions and calculate slab elevations.
+物品放置工具用其校验位置并计算楼板标高。
 
 ---
 
-## Editor Architecture
+## 编辑器架构
 
-The editor extends the viewer with:
+编辑器在查看器之上扩展：
 
-### Tools
+### 工具（Tools）
 
-Tools are activated via the toolbar and handle user input for specific operations:
+通过工具栏激活，处理特定操作的输入：
 
-- **SelectTool** - Selection and manipulation
-- **WallTool** - Draw walls
-- **ZoneTool** - Create zones
-- **ItemTool** - Place furniture/fixtures
-- **SlabTool** - Create floor slabs
+- **SelectTool** — 选择与操纵
+- **WallTool** — 绘制墙体
+- **ZoneTool** — 创建区域
+- **ItemTool** — 放置家具/设备
+- **SlabTool** — 创建楼板
 
-### Selection Manager
+### 选择管理器（Selection Manager）
 
-The editor uses a custom selection manager with hierarchical navigation:
+分层导航式选择：
 
 ```
 Site → Building → Level → Zone → Items
 ```
 
-Each depth level has its own selection strategy for hover/click behavior.
+各深度层级有独立的悬停/点击策略。
 
-### Editor-Specific Systems
+### 编辑器专用系统
 
-- `ZoneSystem` - Controls zone visibility based on level mode
-- Custom camera controls with node focusing
+- `ZoneSystem` — 按楼层模式控制区域可见性
+- 自定义相机控制与节点聚焦
 
 ---
 
-## Data Flow
+## 数据流
 
 ```
-User Action (click, drag)
+用户操作（点击、拖拽）
        ↓
-Tool Handler
+工具处理
        ↓
 useScene.createNode() / updateNode()
        ↓
-Node added/updated in store
-Node marked dirty
+节点写入/更新仓库
+节点标记为脏
        ↓
-React re-renders NodeRenderer
-useRegistry() registers 3D object
+React 重渲染 NodeRenderer
+useRegistry() 注册 3D 对象
        ↓
-System detects dirty node (useFrame)
-Updates geometry via sceneRegistry
-Clears dirty flag
+系统检测脏节点（useFrame）
+通过 sceneRegistry 更新几何
+清除脏标记
 ```
 
 ---
 
-## Building a Plugin
+## 构建插件
 
-The editor is extensible: a plugin ships node kinds (schema, 3D/2D rendering, placement tools, inspector parametrics) and left-rail panels through the same `Plugin` manifest the built-ins use — there is no separate internal API.
+编辑器可扩展：插件通过与其他内置项相同的 `Plugin` 清单提供节点类型（模式、3D/2D 渲染、放置工具、属性面板）与左侧栏面板，无单独的内部 API。
 
-- **Developer guide** — [Create a plugin](https://editor.pascal.app/docs/developers/plugins): the `Plugin` shape, panel contributions, discovery, lifecycle, and what's in/out of v1.
-- **Worked example** — [`pascalorg/plugin-trees`](https://github.com/pascalorg/plugin-trees): a standalone plugin with procedural trees, flowers, grass, and a presets panel. Clone it as a starting point.
+- **开发说明** — 参阅 `wiki/architecture/plugin-authoring.md`：`Plugin` 结构、面板贡献、发现与生命周期
+- **示例插件** — 可参考社区中的树木/植被类插件实现（程序化树木、预设面板等）
 
 ---
 
-## Technology Stack
+## 技术栈
 
 - **React 19** + **Next.js 16**
-- **Three.js** (WebGPU renderer)
+- **Three.js**（WebGPU 渲染器）
 - **React Three Fiber** + **Drei**
-- **Zustand** (state management)
-- **Zod** (schema validation)
-- **Zundo** (undo/redo)
-- **three-bvh-csg** (Boolean geometry operations)
-- **Turborepo** (monorepo management)
-- **Bun** (package manager)
+- **Zustand**（状态管理）
+- **Zod**（模式校验）
+- **Zundo**（撤销/重做）
+- **three-bvh-csg**（布尔几何运算）
+- **Turborepo**（单体仓库）
+- **Bun**（包管理器）
 
 ---
 
-## Getting Started
+## 快速开始
 
-### Development
+### 开发
 
-Run the development server from the **root directory** to enable hot reload for all packages:
+在**仓库根目录**运行开发服务器，以便各包热更新：
 
 ```bash
-# Install dependencies
+# 安装依赖
 bun install
 
-# Run development server (builds packages + starts editor with watch mode)
+# 开发（构建包 + 启动编辑器并监听变更）
 bun dev
 
-# This will:
-# 1. Build @pascal-app/core and @pascal-app/viewer
-# 2. Start watching both packages for changes
-# 3. Start the Next.js editor dev server
-# Open http://localhost:3002
+# 将：
+# 1. 构建 @pascal-app/core 与 @pascal-app/viewer
+# 2. 监听上述包源码变更
+# 3. 启动 Next.js 编辑器开发服务器
+# 浏览器打开 http://localhost:8302
 ```
 
-**Important:** Always run `bun dev` from the root directory to ensure the package watchers are running. This enables hot reload when you edit files in `packages/core/src/` or `packages/viewer/src/`.
+**注意：** 请从根目录运行 `bun dev`，确保 `packages/core`、`packages/viewer` 的监听进程在运行；修改这些目录下的文件才会热更新。
 
-### Building for Production
+### 清理构建缓存（Windows）
 
 ```bash
-# Build all packages
+bun run clean:cache:win
+```
+
+### 生产构建
+
+```bash
+# 构建全部包
 turbo build
 
-# Build specific package
+# 构建指定包
 turbo build --filter=@pascal-app/core
 ```
 
-### Publishing Packages
+### 发布包
 
 ```bash
-# Build packages
+# 构建
 turbo build --filter=@pascal-app/core --filter=@pascal-app/viewer
 
-# Publish to npm
+# 发布到 npm
 npm publish --workspace=@pascal-app/core --access public
 npm publish --workspace=@pascal-app/viewer --access public
 ```
 
 ---
 
-## Key Files
+## 关键文件
 
-| Path | Description |
+| 路径 | 说明 |
 |------|-------------|
-| `packages/core/src/schema/` | Node type definitions (Zod schemas) |
-| `packages/core/src/store/use-scene.ts` | Scene state store |
-| `packages/core/src/hooks/scene-registry/` | 3D object registry |
-| `packages/core/src/systems/` | Geometry generation systems |
-| `packages/viewer/src/components/renderers/` | Node renderers |
-| `packages/viewer/src/components/viewer/` | Main Viewer component |
-| `apps/editor/components/tools/` | Editor tools |
-| `apps/editor/store/` | Editor-specific state |
+| `packages/core/src/schema/` | 节点类型定义（Zod 模式） |
+| `packages/core/src/store/use-scene.ts` | 场景状态仓库 |
+| `packages/core/src/hooks/scene-registry/` | 3D 对象注册表 |
+| `packages/core/src/systems/` | 几何生成系统 |
+| `packages/viewer/src/components/renderers/` | 节点渲染器 |
+| `packages/viewer/src/components/viewer/` | 主 Viewer 组件 |
+| `apps/editor/components/tools/` | 编辑器工具 |
+| `apps/editor/store/` | 编辑器专用状态 |
 
 ---
 
-## Contributors
+## 更多文档
 
-<a href="https://github.com/Aymericr"><img src="https://avatars.githubusercontent.com/u/4444492?v=4" width="60" height="60" alt="Aymeric Rabot" style="border-radius:50%"></a>
-<a href="https://github.com/wass08"><img src="https://avatars.githubusercontent.com/u/6551176?v=4" width="60" height="60" alt="Wassim Samad" style="border-radius:50%"></a>
-<a href="https://github.com/sudhir9297"><img src="https://avatars.githubusercontent.com/sudhir9297?v=4" width="60" height="60" alt="Sudhir" style="border-radius:50%"></a>
-
----
-
-<a href="https://trendshift.io/repositories/23831" target="_blank"><img src="https://trendshift.io/api/badge/repositories/23831" alt="pascalorg/editor | Trendshift" width="250" height="55"/></a>
+- 环境搭建：`SETUP.md`
+- 中文用户手册：`docs/guides/USER_GUIDE.zh-CN.md`
+- 架构说明：`wiki/architecture/README.md`
+- Agent 开发约定：`AGENTS.md`

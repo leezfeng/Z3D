@@ -1,22 +1,22 @@
-# Node definitions
+# 节点定义
 
-*The registry-driven composition model for node kinds.*
+*节点 kind 的注册表驱动组合模型。*
 
-Applies to: `packages/core/src/registry/`, `packages/nodes/src/<kind>/`, `packages/viewer/src/components/viewer/{registered-systems.tsx,node-renderer.tsx}`.
+适用范围：`packages/core/src/registry/`、`packages/nodes/src/<kind>/`、`packages/viewer/src/components/viewer/{registered-systems.tsx,node-renderer.tsx}`。
 
-A *node kind* — shelf, wall, door, item, spawn, zone — is described by a `NodeDefinition` registered with `nodeRegistry`. The definition is plain data + lazy module references. Three optional fields decide how the kind appears in the scene at runtime; pick whichever combination matches the kind's needs.
+*节点 kind* — shelf、wall、door、item、spawn、zone — 由 `nodeRegistry` 注册的 `NodeDefinition` 描述。定义是纯数据加懒加载模块引用。三个可选字段决定 kind 在运行时的场景呈现方式；按 kind 需求任选组合。
 
-This page covers those three fields. For the broader registry contract (schemas, capabilities, parametrics, MCP), see [the registry plan](../../../plans/editor-node-registry.md) in the private repo.
+本文覆盖这三个字段。更广注册表契约（schema、capabilities、parametrics、MCP）见 [plugin-authoring.md](plugin-authoring.md) 与 [node-schemas.md](node-schemas.md)。
 
-## The three-checkbox model
+## 三复选框模型
 
-| Field | Purpose | Pick it when |
+| 字段 | 用途 | 选择时机 |
 |---|---|---|
-| `geometry?: (node, ctx, shading, textures, colorPreset, sceneTheme) => Object3D` | Pure builder. Returns the meshes for this node. The appearance args (after `ctx`) are optional — take them only if the builder picks its own materials. | The kind has parametric meshes that should rebuild when `updateNode` runs. |
-| `renderer?: () => Promise<{ default: ComponentType<{ node }> }>` | Optional custom React component. Owns mesh creation. | The kind needs JSX-only features: `<Html>`, `useGLTF`, drei helpers, instancing, TSL shader materials, R3F portals. |
-| `system?: () => Promise<{ default: ComponentType }>` | Optional per-frame component (`useFrame` returning `null`). | The kind needs imperative work per frame: animations, opacity transitions, named-mesh material poking, cross-kind dirty cascades. |
+| `geometry?: (node, ctx, shading, textures, colorPreset, sceneTheme) => Object3D` | 纯构建器。返回该节点 mesh。外观参数（`ctx` 之后）可选 — 仅当构建器自选材质时取用。 | kind 有参数化 mesh，应在 `updateNode` 时重建。 |
+| `renderer?: () => Promise<{ default: ComponentType<{ node }> }>` | 可选自定义 React 组件。拥有 mesh 创建。 | kind 需要仅 JSX 特性：`<Html>`、`useGLTF`、drei 辅助、实例化、TSL 着色器材质、R3F portal。 |
+| `system?: () => Promise<{ default: ComponentType }>` | 可选每帧组件（`useFrame` 返回 `null`）。 | kind 需要每帧命令式工作：动画、不透明度过渡、按名 mesh 材质戳、跨 kind 脏级联。 |
 
-The three fields are **independent**. There is no discriminator tag — presence is participation:
+三字段**独立**。无判别标签 — 存在即参与：
 
 ```ts
 // shelf — pure geometry, no React, no per-frame work
@@ -40,32 +40,32 @@ export const doorDefinition: NodeDefinition<typeof DoorNode> = {
 }
 ```
 
-## Runtime: how the three fields are wired
+## 运行时：三字段如何接线
 
-Two framework components live in `packages/viewer/src/components/viewer/`:
+两个框架组件位于 `packages/viewer/src/components/viewer/`：
 
-- **`<NodeRenderer>`** chooses what React mounts for a node:
-  1. If `def.renderer` is set → mount the custom renderer.
-  2. Otherwise → mount `<ParametricNodeRenderer>` — a thin empty `<group>` that registers with `sceneRegistry`, attaches pointer handlers via `useNodeEvents`, reads `useLiveTransforms` for drag overrides, and calls `useScene.getState().markDirty(node.id)` on mount.
-- **`<GeometrySystem>`** runs every frame:
-  1. Read `dirtyNodes` from `useScene`.
-  2. For each dirty node whose kind has `def.geometry`, look up the registered `Group` from `sceneRegistry`, build a `GeometryContext`, call `def.geometry(node, ctx, shading, textures, colorPreset, sceneTheme)`, dispose old children, attach the new ones, call `clearDirty(id)`. It re-runs whenever any of those appearance values change.
-  3. After building, if `textures` is off and the kind declares `def.surfaceRole`, `GeometrySystem` overrides the built meshes' materials with the themed role colour (`applyDefaultSurfaceRole`).
-  4. Kinds with no `def.geometry` are skipped — their custom `def.renderer` handles geometry on its own.
+- **`<NodeRenderer>`** 选择为节点挂载什么 React：
+  1. 若设 `def.renderer` → 挂载自定义渲染器。
+  2. 否则 → 挂载 `<ParametricNodeRenderer>` — 薄空 `<group>`，向 `sceneRegistry` 注册，经 `useNodeEvents` 附加指针处理器，读 `useLiveTransforms` 做拖拽覆盖，挂载时调用 `useScene.getState().markDirty(node.id)`。
+- **`<GeometrySystem>`** 每帧运行：
+  1. 从 `useScene` 读 `dirtyNodes`。
+  2. 对每个脏节点且 kind 有 `def.geometry`，从 `sceneRegistry` 查注册 `Group`，构建 `GeometryContext`，调用 `def.geometry(node, ctx, shading, textures, colorPreset, sceneTheme)`，销毁旧子级，附加新子级，调用 `clearDirty(id)`。任一外观值变化时重跑。
+  3. 构建后，若 `textures` 关闭且 kind 声明 `def.surfaceRole`，`GeometrySystem` 用主题角色色覆盖构建 mesh 材质（`applyDefaultSurfaceRole`）。
+  4. 无 `def.geometry` 的 kind 跳过 — 其自定义 `def.renderer` 自行处理几何。
 
 ### `surfaceRole`
 
-A kind may declare `surfaceRole?: SurfaceRole` on its definition. It is a colour token only (`core` stores no material), used to resolve the per-role clay/theme colour for untextured surfaces. See [materials-and-themes](materials-and-themes.md).
+kind 可在定义上声明 `surfaceRole?: SurfaceRole`。仅为颜色 token（`core` 不存材质），用于为无纹理表面解析按角色粘土/主题色。见 [materials-and-themes](materials-and-themes.md)。
 
-Per-kind `def.system` components mount alongside via `<RegisteredSystems>`. They run their own `useFrame` and can mark nodes dirty, address meshes by `getObjectByName`, advance animation state, etc. They run **in addition** to `GeometrySystem`, not instead of it.
+各 kind 的 `def.system` 组件经 `<RegisteredSystems>` 并排挂载。它们运行自己的 `useFrame`，可 mark 节点脏、按 `getObjectByName` 寻址 mesh、推进动画状态等。它们在 `GeometrySystem` **之外**运行，非替代。
 
 ### `dirtyTracking`
 
-`dirtyNodes` is the per-frame rebuild queue consumed by `<GeometrySystem>` (`def.geometry`), `<FloorElevationSystem>` (`capabilities.floorPlaced`), and the legacy per-kind viewer systems. Kinds none of those consume — structural/organizational kinds like site, building, level, zone, guide — declare `dirtyTracking: false` so `markDirty` skips them. Without it their marks are never cleared: they accumulate for the whole session, defeat every consumer's empty-set early exit each frame, and pollute the perf overlay's DIRTY readout. If such a kind later gains `def.geometry` (or any other dirty consumer), delete the flag.
+`dirtyNodes` 是 `<GeometrySystem>`（`def.geometry`）、`<FloorElevationSystem>`（`capabilities.floorPlaced`）与遗留 per-kind 查看器系统每帧消费的重建队列。三者都不消费的 kind — 如 site、building、level、zone、guide 等结构/组织 kind — 声明 `dirtyTracking: false`，使 `markDirty` 跳过它们。否则其标记永不清除：整会话累积，击败每个消费者的空集早退，污染性能叠加层的 DIRTY 读数。若此类 kind 后来获得 `def.geometry`（或任何其他脏消费者），删除该标志。
 
 ## `GeometryContext`
 
-The second arg to `geometry()` is scene read access for builders that reference other nodes by ID. Most kinds ignore it.
+`geometry()` 第二参数是对按 ID 引用其他节点的构建器的场景读访问。多数 kind 忽略它。
 
 ```ts
 type GeometryContext = {
@@ -76,19 +76,19 @@ type GeometryContext = {
 }
 ```
 
-- **Shelf, spawn, item, column, fence segment** — builder reads only `node`. `ctx` argument unused.
-- **Wall** — `ctx.siblings` for corner mitering with adjacent walls. `ctx.children` for cutout footprints (doors / windows hosted on the wall).
-- **Door / window** — `ctx.parent` for parent-wall thickness, so the frame depth lines up with the wall it's cut into.
+- **Shelf、spawn、item、column、fence segment** — 构建器仅读 `node`。`ctx` 未用。
+- **Wall** — `ctx.siblings` 用于与相邻墙转角斜接。`ctx.children` 用于切割 footprint（墙上的门/窗）。
+- **Door / window** — `ctx.parent` 用于父墙厚度，使框深度与所切墙对齐。
 
-`GeometryContext` exists so builders stay pure (no `useScene` import, no store mutation) and trivially unit-testable. The generic `<GeometrySystem>` builds `ctx` from the current scene snapshot once per dirty node; the cost is a few `Map.get` calls.
+`GeometryContext` 使构建器保持纯（无 `useScene` 导入、无 store 变更）且易单测。通用 `<GeometrySystem>` 每个脏节点从当前场景快照构建一次 `ctx`；成本是几次 `Map.get`。
 
-For level-scoped batch data (wall mitering across an entire level), `ctx` can be extended with `ctx.levelData?.miters` in a future revision — decided alongside the wall migration (Phase 3 of the registry plan).
+层级范围批量数据（整层墙斜接），未来可在 `ctx` 扩展 `ctx.levelData?.miters` — 与墙迁移（注册表计划 Phase 3）一并决定。
 
-## Choosing the right combination
+## 选择正确组合
 
-### `geometry` only
+### 仅 `geometry`
 
-Use this when the kind's meshes are a pure function of its node data. **Shelf, spawn, item, column, fence segment, wall, door (geometry side), window (geometry side).**
+当 kind mesh 是其节点数据的纯函数时使用。**Shelf、spawn、item、column、fence segment、wall、door（几何侧）、window（几何侧）。**
 
 ```ts
 // packages/nodes/src/shelf/geometry.ts
@@ -107,11 +107,11 @@ export const shelfDefinition: NodeDefinition<typeof ShelfNode> = {
 }
 ```
 
-No renderer.tsx, no system.tsx. The generic renderer mounts an empty group, the generic system fills it.
+无 renderer.tsx、无 system.tsx。通用渲染器挂载空组，通用系统填充。
 
-### `renderer` only (no `geometry`, no `system`)
+### 仅 `renderer`（无 `geometry`、无 `system`）
 
-Use this when the kind composes its scene via JSX-only features and never needs imperative per-frame work. **GLB-backed items, kinds that mount drei helpers.**
+当 kind 经仅 JSX 特性组合场景且从不需要命令式每帧工作时使用。**GLB 支撑 item、挂载 drei 辅助的 kind。**
 
 ```tsx
 // packages/nodes/src/<kind>/renderer.tsx
@@ -128,13 +128,13 @@ const FurnitureRenderer = ({ node }: { node: FurnitureNode }) => {
 }
 ```
 
-No `def.geometry` — geometry is the GLB. No `def.system` — there's nothing to animate.
+无 `def.geometry` — 几何即 GLB。无 `def.system` — 无动画。
 
-### `renderer` + `system` (no `geometry`)
+### `renderer` + `system`（无 `geometry`）
 
-Use this when the kind's tree contains React-only primitives (e.g. `<Html>`) and needs per-frame imperative work that doesn't rebuild geometry. **Zone.**
+当 kind 树含仅 React 基元（如 `<Html>`）且需要不重构建几何的命令式每帧工作时使用。**Zone。**
 
-The renderer composes the tree once. The system pokes uniforms / opacity / transforms by name:
+渲染器组合树一次。system 按名戳 uniform/不透明度/变换：
 
 ```tsx
 // renderer.tsx
@@ -157,41 +157,40 @@ useFrame(() => {
 
 ### `geometry` + `system`
 
-Use this when the kind has parametric geometry **and** extra responsibilities. **Door, window.**
+当 kind 有参数化几何**且**额外职责时使用。**Door、window。**
 
-- `geometry` builds the visible meshes (frame, panels, hardware) as a pure function of node state + parent wall.
-- `system` advances animation (`operationState`), then calls `markDirty(node.id)` so the geometry system rebuilds on the next frame.
+- `geometry` 根据节点状态 + 父墙构建可见 mesh（框、面板、五金）为纯函数。
+- `system` 推进动画（`operationState`），然后调用 `markDirty(node.id)` 以便几何系统下一帧重建。
 
-This split keeps animation state outside the node schema (it's ephemeral — lives in `useInteractive`) while still re-using the generic rebuild path.
+该拆分将动画状态留在节点 schema 外（瞬态 — 活在 `useInteractive`），仍复用通用重建路径。
 
-## Named meshes work in either pattern
+## 命名 mesh 在两种模式中均有效
 
-Setting `mesh.name = 'walls'` is just a three.js property. A system targeting `getObjectByName('walls')` doesn't care whether the mesh was created in JSX (`<mesh name="walls" />`) or imperatively in a pure builder (`mesh.name = 'walls'; group.add(mesh)`). Use whichever fits the kind.
+设 `mesh.name = 'walls'` 只是 three.js 属性。以 `getObjectByName('walls')` 为目标的 system 不关心 mesh 是在 JSX（`<mesh name="walls" />`）还是在纯构建器中命令式创建（`mesh.name = 'walls'; group.add(mesh)`）。用适合 kind 的方式。
 
-## Migrating from custom renderer+system files to `def.geometry`
+## 从自定义 renderer+system 文件迁移到 `def.geometry`
 
-If your kind's current system *only* rebuilds geometry on dirty (no animations, no cascades, no material poking), it can collapse to a single `def.geometry` function:
+若 kind 当前 system *仅*在脏时重建几何（无动画、无级联、无材质戳），可折叠为单一 `def.geometry` 函数：
 
-1. Extract the imperative `updateXMesh(node, group)` from the system into a pure `buildXGeometry(node): Group` in `packages/nodes/src/<kind>/geometry.ts`.
-2. Replace `def.renderer` with nothing — the framework's `<ParametricNodeRenderer>` covers it.
-3. Replace `def.system` with `def.geometry: buildXGeometry`.
-4. Delete `renderer.tsx` and `system.tsx`.
+1. 将 system 中命令式 `updateXMesh(node, group)` 提取为 `packages/nodes/src/<kind>/geometry.ts` 中纯 `buildXGeometry(node): Group`。
+2. 将 `def.renderer` 替换为无 — 框架 `<ParametricNodeRenderer>` 覆盖。
+3. 将 `def.system` 替换为 `def.geometry: buildXGeometry`。
+4. 删除 `renderer.tsx` 与 `system.tsx`。
 
-If the system also handles cascades, animations, or material updates, keep `def.system` and *also* set `def.geometry` — they run side by side.
+若 system 还处理级联、动画或材质更新，保留 `def.system` 并*同时*设 `def.geometry` — 它们并行运行。
 
-## Rules
+## 规则
 
-- **Builders must be pure.** No `useScene` import inside a `def.geometry` function. Read scene state via `ctx`. Mutating the store from a builder breaks idempotence.
-- **Builders emit local-space children.** The registered `<group>` is positioned/rotated by `<ParametricNodeRenderer>` via JSX (`position={liveTransform?.position ?? node.position}`). Builders return geometry as if the parent were at the origin — never bake the node's world position into vertex coords.
-- **One mesh registered per node ID.** The generic renderer registers a single `<group>` per node. If a custom renderer mounts multiple meshes, register the parent group (or whichever object the system needs to address).
-- **Custom systems run in addition to the generic system, not instead of it.** A kind with `def.geometry` + `def.system` will see the generic system rebuild children on dirty AND the per-kind system run its `useFrame`. Plan priorities accordingly: door-animation runs at priority 2, geometry rebuild at priority 3.
-- **Dispose on rebuild.** The generic system disposes the previous children's geometry + material before swapping. Custom systems that imperatively add children must dispose what they replace, or accept the GPU-memory cost.
-- **`def.renderer` overrides the generic renderer.** Once you set it, you own the mount — `<ParametricNodeRenderer>` is not invoked. The generic geometry system still runs for the kind if `def.geometry` is set, so a custom renderer can register an empty group and let the system fill it.
+- **构建器必须纯。** `def.geometry` 函数内无 `useScene` 导入。经 `ctx` 读场景状态。从构建器变更 store 破坏幂等性。
+- **构建器发出局部空间子级。** 注册 `<group>` 由 `<ParametricNodeRenderer>` 经 JSX 定位/旋转（`position={liveTransform?.position ?? node.position}`）。构建器返回仿佛父级在原点的几何 — 切勿将节点世界位置烘焙进顶点坐标。
+- **每节点 ID 注册一个 mesh。** 通用渲染器每节点注册单一 `<group>`。若自定义渲染器挂载多个 mesh，注册父组（或 system 需寻址的对象）。
+- **自定义 system 在通用 system 之外运行，非替代。** 有 `def.geometry` + `def.system` 的 kind 会看到通用系统在脏时重建子级**且** per-kind system 运行其 `useFrame`。相应规划优先级：门动画在优先级 2，几何重建在 3。
+- **重建时销毁。** 通用系统在交换前销毁上一子级的几何与材质。命令式添加子级的自定义 system 必须销毁其替换物，或接受 GPU 内存成本。
+- **`def.renderer` 覆盖通用渲染器。** 一旦设置，你拥有挂载 — 不调用 `<ParametricNodeRenderer>`。若设 `def.geometry`，通用几何系统仍为该 kind 运行，故自定义渲染器可注册空组由系统填充。
 
 ## `toolHints`
 
-`toolHints?: ToolHint[]` is the registry-owned source for the floating helper shown while
-a registered placement or draw tool is active.
+`toolHints?: ToolHint[]` 是注册表拥有的、注册放置或绘制工具活跃时显示的浮动辅助来源。
 
 ```ts
 type ToolHint = {
@@ -200,50 +199,44 @@ type ToolHint = {
 }
 ```
 
-Keep labels short and action-oriented. Prefer the default guided-building language:
-snapping, angle increments, guides, and validation are active unless the user holds Shift
-during the gesture. A `Shift` hint should describe the bypass in user terms, such as
-`Free angle`, `Free place`, or `Bypass guided constraints`.
+标签简短、面向动作。优先默认引导式建造语言：除非用户在手势中按住 Shift，吸附、角度增量、引导与校验均活跃。`Shift` 提示应以用户术语描述绕过，如 `Free angle`、`Free place` 或 `Bypass guided constraints`。
 
-`HelperManager` renders `def.toolHints` through `RegisteredToolHelper`, and active Shift
-state can update the row to show that guided constraints are currently bypassed. Select
-mode is not owned by a node definition, so its helper is derived separately from
-selection state, selected-node move/rotate capabilities, and held modifiers.
+`HelperManager` 经 `RegisteredToolHelper` 渲染 `def.toolHints`，活跃 Shift 状态可更新行以显示当前绕过引导约束。Select 模式不由节点定义拥有，其辅助从选择状态、选中节点移动/旋转能力与按住修饰键单独派生。
 
-## Pitfalls
+## 陷阱
 
-### `<GeometrySystem>` must not mutate `group.position` / `group.rotation`
+### `<GeometrySystem>` 不得变更 `group.position` / `group.rotation`
 
-`ParametricNodeRenderer` binds `<group position={liveTransform?.position ?? node.position}>` and the matching rotation via JSX. React only re-applies the prop when its underlying value changes. If the geometry system imperatively zeroes `group.position` after a rebuild — as legacy per-kind systems used to — R3F has no reason to re-render on the next tick and the group stays at the origin. Symptom: the node visually snaps to `(0, 0, 0)` whenever its geometry rebuilds (move commit, dimension change, paint).
+`ParametricNodeRenderer` 经 JSX 绑定 `<group position={liveTransform?.position ?? node.position}>` 及匹配旋转。React 仅当底层值变化时重应用 prop。若几何系统在重建后命令式将 `group.position` 归零 — 如遗留 per-kind system 曾做的 — R3F 无理由下一 tick 重渲染，组留在原点。症状：几何重建时（移动提交、尺寸变更、涂刷）节点视觉上跳到 `(0, 0, 0)`。
 
-The contract is the other way around now: builders produce local-space children; the renderer owns the transform; the system only swaps children.
+契约现已相反：构建器产生局部空间子级；渲染器拥有变换；system 仅交换子级。
 
-### Tag geometry-built children with `userData.__fromGeometry`
+### 用 `userData.__fromGeometry` 标记几何构建子级
 
-A registered `<group>` can host **two** kinds of children: meshes the geometry builder created (boards, posts, dividers) and React-rendered hosted nodes (items reparented onto a shelf surface). When the system rebuilds, it must dispose only the previous geometry pass — disposing React-mounted children would tear out their meshes mid-mount, leaving the hosted node in scene state but invisible. Symptom: dragging an item onto a shelf makes the item disappear and never come back.
+注册 `<group>` 可托管**两类**子级：几何构建器创建的 mesh（板、柱、隔板）与 React 渲染的托管节点（重父到货架表面的 item）。重建时 system 必须仅销毁上一几何遍 — 销毁 React 挂载子级会在挂载中途撕出 mesh，使托管节点仍在场景状态但不可见。症状：将 item 拖到货架上后 item 消失且永不回来。
 
-`<GeometrySystem>` tags every child returned by the builder with `userData.__fromGeometry = true` and `disposeChildren` only removes/disposes children carrying the marker. Custom systems that imperatively add children to a registered group must follow the same convention if hosted children are possible.
+`<GeometrySystem>` 为构建器返回的每个子级打 `userData.__fromGeometry = true`，`disposeChildren` 仅移除/销毁带标记的子级。向注册组命令式添加子级的自定义 system 若可能有托管子级须遵循相同约定。
 
-### Previews must clone materials before mutating them
+### 预览在变更材质前必须克隆
 
-`def.preview` typically calls the kind's geometry builder, then walks the resulting meshes and sets `material.transparent = true; material.opacity = 0.5` for a ghosted look. If the builder caches materials at module scope — and shelf, item, and most cache-friendly kinds do, keyed on `material` / `materialPreset` — every committed instance of the kind in the scene shares one material instance. Mutating it in the preview leaks the translucency into every real node that uses the default material; placed shelves render see-through, placed items lose their opacity, etc.
+`def.preview` 通常调用 kind 几何构建器，然后遍历结果 mesh 设 `material.transparent = true; material.opacity = 0.5` 做幽灵外观。若构建器在模块作用域缓存材质 — shelf、item 及多数缓存友好 kind 在 `material` / `materialPreset` 上键控 — 场景中该 kind 每个已提交实例共享一材质实例。在预览中变更会将对所有使用默认材质的真实节点泄漏半透明；放置货架透视、放置 item 失去不透明度等。
 
-The fix is to clone in the preview, mutate the clone, and reassign `mesh.material` to the clone. On unmount, dispose only the clones — **never** the original returned by the builder, which other nodes still reference. `nodes/src/shelf/preview.tsx` is the reference implementation.
+修复是在预览中克隆、变更克隆、将 `mesh.material` 重赋为克隆。卸载时仅销毁克隆 — **从不**销毁构建器返回的原始，其他节点仍引用。`nodes/src/shelf/preview.tsx` 为参考实现。
 
-### Host kinds need a `children` field on the schema
+### 宿主 kind 须在 schema 上有 `children` 字段
 
-If your kind declares `relations.hosts: [...]`, add `children: z.array(...).default([])` to the schema. `useScene.createNode(child, parentId)` writes `child.parentId = parentId` **and** appends `child.id` to `parent.children`. Without the field, the parent-side write is a no-op — `<ParametricNodeRenderer>`'s `n.children.map(...)` then has nothing to mount and the host renderer never sees the new child. Symptom: hosted node lives in `useScene.nodes` but no React mount fires, so the host's tree-node sidebar entry is empty and the 3D scene shows nothing where the host should pick it up.
+若 kind 声明 `relations.hosts: [...]`，在 schema 上加 `children: z.array(...).default([])`。`useScene.createNode(child, parentId)` 写 `child.parentId = parentId` **并**将 `child.id` 追加到 `parent.children`。无该字段，父侧写入无操作 — `<ParametricNodeRenderer>` 的 `n.children.map(...)` 无物可挂载，宿主渲染器看不到新子级。症状：托管节点活在 `useScene.nodes` 但无 React 挂载，宿主树侧栏为空，3D 场景在宿主应拾取处无物。
 
-Migrations matter: if your kind shipped before hosting was added, patch existing nodes in `migrateNodes` so `Array.isArray(node.children)` holds for every loaded scene before the renderer reads it.
+迁移重要：若 kind 在托管添加前已发布，在 `migrateNodes` 中修补现有节点，使渲染器读取前每个加载场景的 `Array.isArray(node.children)` 成立。
 
-## Capability reference
+## 能力参考
 
 ### `capabilities.roofAccessory`
 
-Marks a kind as a roof-segment-mounted accessory (chimney, dormer, skylight, solar-panel, ridge-vent, box-vent). Presence tells the viewer's roof-merge loop two things:
+将 kind 标记为屋顶段挂载配件（chimney、dormer、skylight、solar-panel、ridge-vent、box-vent）。存在告诉查看器屋顶合并循环两件事：
 
-1. **Dirty cascade.** When the accessory is dirtied (move / resize / reparent), the host segment's parent roof queues a re-merge so its merged shell re-CSGs with the updated cut. The merge loop clears the accessory's dirty bit and queues the parent roof.
-2. **Optional CSG cut.** When `buildCut` is set, the merge loop subtracts the returned geometry from the host segment's shin / deck / wall brushes. Returned geometry must be **segment-local**; the viewer handles vertex welding, material group attachment, and `three-bvh-csg` brush wrapping so core stays free of three-bvh-csg deps.
+1. **脏级联。** 配件变脏（移动/缩放/重父）时，宿主段的父屋顶排队重合并，使合并壳用更新切割重新 CSG。合并循环清除配件脏位并排队父屋顶。
+2. **可选 CSG 切割。** 设 `buildCut` 时，合并循环从宿主段 shin/deck/wall brush 减去返回几何。返回几何须为**段局部**；查看器处理顶点焊接、材质组附加与 `three-bvh-csg` brush 包装，使 core 无 three-bvh-csg 依赖。
 
 ```ts
 type RoofAccessoryConfig = {
@@ -251,7 +244,7 @@ type RoofAccessoryConfig = {
 }
 ```
 
-Set `buildCut` for kinds that cut **through** the roof (skylight, dormer). Kinds that sit **on top** (vents, solar panels) declare the capability without `buildCut` — the cascade still fires but no CSG cut runs.
+为**穿透**屋顶的 kind 设 `buildCut`（skylight、dormer）。**坐在顶上**的 kind（vents、solar panels）声明能力而无 `buildCut` — 级联仍触发但不跑 CSG 切割。
 
 ```ts
 // skylight — cuts through the roof
@@ -271,14 +264,14 @@ capabilities: {
 
 ### `capabilities.paint`
 
-Per-kind paint dispatch. Lets the editor's `selection-manager` route paint hover / click / preview through a generic dispatcher instead of adding an `if (node.type === '<kind>')` arm for every paintable kind.
+Per-kind 涂刷分派。使编辑器 `selection-manager` 经通用分派器路由涂刷悬停/点击/预览，而非为每个可涂刷 kind 加 `if (node.type === '<kind>')` 分支。
 
-The capability owns four decisions:
+能力拥有四个决策：
 
-1. **`resolveRole`** — which logical surface the pointer clicked. Returns `null` when the face shouldn't be painted (interior slot, oblique normal, etc.).
-2. **`buildPatch`** — the node-update partial to commit on click.
-3. **`applyPreview`** — applies a preview material to the mesh subtree and returns a cleanup callback. Returns `null` when the mesh isn't mounted yet; the editor falls back to the not-allowed cursor.
-4. **`getEffectiveMaterial`** *(optional)* — reads the currently-effective material for a role, walking any parent-fallback chain. Drives the color picker's current-value indicator.
+1. **`resolveRole`** — 指针点击的逻辑表面。当面不应涂刷时返回 `null`（室内槽、斜法线等）。
+2. **`buildPatch`** — 点击时提交的节点更新部分。
+3. **`applyPreview`** — 对 mesh 子树应用预览材质并返回清理回调。mesh 尚未挂载时返回 `null`；编辑器回退到不允许光标。
+4. **`getEffectiveMaterial`** *（可选）* — 读角色当前有效材质，遍历任何父回退链。驱动颜色选择器当前值指示。
 
 ```ts
 type PaintCapability = {
@@ -292,7 +285,7 @@ type PaintCapability = {
 }
 ```
 
-Implement the capability in a `paint.ts` file next to `definition.ts`. Keep it pure — no `useScene`, no store mutation. Reference implementations: `packages/nodes/src/chimney/paint.ts` (body/top split), `packages/nodes/src/wall/paint.ts` (interior/exterior + normal-based disambiguation).
+在 `definition.ts` 旁 `paint.ts` 实现能力。保持纯 — 无 `useScene`、无 store 变更。参考实现：`packages/nodes/src/chimney/paint.ts`（body/top 分割）、`packages/nodes/src/wall/paint.ts`（内外 + 基于法线消歧）。
 
 ```ts
 capabilities: {
@@ -304,7 +297,7 @@ capabilities: {
 
 ### `keyboardActions`
 
-Registry-driven R / T key handlers. A kind that wants to override the R (`rotate clockwise`) or T (`rotate counter-clockwise`) keystroke sets this field on its `NodeDefinition` instead of extending the hand-written `if/else` chain in `use-keyboard.ts`.
+注册表驱动的 R / T 键处理器。想覆盖 R（顺时针旋转）或 T（逆时针旋转）击键的 kind 在 `NodeDefinition` 上设此字段，而非扩展 `use-keyboard.ts` 手写 `if/else` 链。
 
 ```ts
 type KeyboardActions = {
@@ -341,13 +334,13 @@ keyboardActions: {
 },
 ```
 
-Door and window still use legacy direct calls in `use-keyboard.ts`; migrating them under this capability is a follow-up.
+门与窗仍用 `use-keyboard.ts` 中遗留直接调用；迁移到此能力是后续工作。
 
 ---
 
-## See also
+## 另见
 
-- [renderers.md](renderers.md) — the legacy renderer pattern (still authoritative for kinds with custom `def.renderer`).
-- [systems.md](systems.md) — per-kind systems, frame-priority ordering, and core/viewer split.
-- [scene-registry.md](scene-registry.md) — how `sceneRegistry` indexes nodes by ID and type.
-- [Node registry plan](../../../plans/editor-node-registry.md) *(in private-editor)* — the multi-phase migration that produced this model.
+- [renderers.md](renderers.md) — 遗留渲染器模式（对自定义 `def.renderer` 的 kind 仍权威）。
+- [systems.md](systems.md) — per-kind 系统、帧优先级排序与 core/viewer 拆分。
+- [scene-registry.md](scene-registry.md) — `sceneRegistry` 如何按 ID 与类型索引节点。
+- [plugin-authoring.md](plugin-authoring.md) — 外部插件与内置 `builtinPlugin` 的公开契约。

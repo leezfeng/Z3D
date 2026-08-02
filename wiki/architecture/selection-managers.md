@@ -1,23 +1,23 @@
-# Selection Managers
+# 选择管理器
 
-*Two-layer selection architecture: viewer manager (hierarchy) + editor manager (phase-aware).*
+*双层选择架构：查看器管理器（层级）+ 编辑器管理器（阶段感知）。*
 
-Applies to: `packages/viewer/src/components/viewer/selection-manager.tsx`, `apps/editor/components/editor/selection-manager.tsx`.
+适用范围：`packages/viewer/src/components/viewer/selection-manager.tsx`、`apps/editor/components/editor/selection-manager.tsx`。
 
-There are two selection managers. They are separate components, not the same component configured differently.
+存在两个选择管理器。它们是独立组件，而非同一组件的不同配置。
 
-| Component | Location | Knows about |
+| 组件 | 位置 | 感知范围 |
 |---|---|---|
-| `SelectionManager` | `packages/viewer/src/components/viewer/selection-manager.tsx` | Viewer state only |
-| `SelectionManager` (editor) | `apps/editor/components/editor/selection-manager.tsx` | Phase, mode, tool state |
+| `SelectionManager` | `packages/viewer/src/components/viewer/selection-manager.tsx` | 仅查看器状态 |
+| `SelectionManager`（编辑器） | `apps/editor/components/editor/selection-manager.tsx` | 阶段、模式、工具状态 |
 
-The viewer's manager is the default. The editor mounts its own manager as a child of `<Viewer>`, overriding the default behaviour via the viewer-isolation pattern.
+查看器管理器为默认实现。编辑器在 `<Viewer>` 的子树中挂载自己的管理器，通过 viewer-isolation 模式覆盖默认行为。
 
 ---
 
-## How Selection Works
+## 选择如何工作
 
-**Event flow:**
+**事件流：**
 
 ```
 useNodeEvents(node, type) on a renderer mesh
@@ -27,28 +27,27 @@ useNodeEvents(node, type) on a renderer mesh
   → outliner sync re-runs → Three.js outline updates
 ```
 
-`useNodeEvents` returns R3F pointer handlers. Spread them onto the mesh:
+`useNodeEvents` 返回 R3F 指针处理器。展开到 mesh 上：
 
 ```tsx
 const events = useNodeEvents(node, 'wall')
 return <mesh ref={ref} {...events} />
 ```
 
-Events are suppressed during camera drag (`useViewer.getState().cameraDragging`).
+相机拖拽期间事件被抑制（`useViewer.getState().cameraDragging`）。
 
-Selection/hover picking is only meaningful while the interaction scope is `idle`
-(`selectionEnabled(scope)`). During an active placement/move/etc., the pointer
-belongs to that interaction's body and the hot-set narrows which scene objects
-are raycast-eligible — see [interaction-scope](interaction-scope.md) for the
-hot-set derivation and the overlay scope matrix.
+选择/悬停拾取仅在交互范围为 `idle` 时有意义
+（`selectionEnabled(scope)`）。在活跃的放置/移动等交互期间，指针
+属于该交互体，热集（hot-set）会收窄哪些场景对象可被射线检测 —
+热集推导与叠加层范围矩阵见 [interaction-scope](interaction-scope.md)。
 
 ---
 
-## Viewer Selection Manager
+## 查看器选择管理器
 
-Hierarchical path: **Building → Level → Zone → Elements**
+层级路径：**Building → Level → Zone → Elements**
 
-At each level, only the next tier is selectable. Clicking outside deselects. The path is stored in `useViewer`:
+每一层仅下一级可选。点击空白处取消选择。路径存储在 `useViewer` 中：
 
 ```ts
 type SelectionPath = {
@@ -59,15 +58,15 @@ type SelectionPath = {
 }
 ```
 
-`setSelection` has a hierarchy guard: setting `levelId` without `buildingId` resets children. Use `resetSelection()` to clear everything.
+`setSelection` 有层级守卫：在未设置 `buildingId` 时设置 `levelId` 会重置子级。用 `resetSelection()` 清空全部。
 
-Multi-select: `Ctrl/Meta + click` toggles an ID in `selectedIds`; `Shift + click` toggles the same way. Regular click replaces it.
+多选：`Ctrl/Meta + click` 在 `selectedIds` 中切换 ID；`Shift + click` 同样切换。普通点击则替换。
 
 ---
 
-## Editor Selection Manager
+## 编辑器选择管理器
 
-Extends selection with phase awareness from `useEditor`. The viewer's `SelectionManager` is **not** mounted in the editor; this one takes its place (injected as a child of `<Viewer>`).
+在 `useEditor` 的阶段感知下扩展选择。编辑器中**不**挂载查看器的 `SelectionManager`；本管理器取而代之（作为 `<Viewer>` 的子组件注入）。
 
 ```
 phase: 'site'      → selectable: buildings
@@ -77,38 +76,33 @@ phase: 'structure' → selectable: walls, zones, slabs, ceilings, roofs, doors, 
 phase: 'furnish'   → selectable: furniture items only
 ```
 
-Clicking a node of a different phase auto-switches the phase. Double-click drills into a context level.
+点击不同阶段的节点会自动切换阶段。双击钻入上下文层级。
 
-In Select mode, 3D and 2D canvas selection share the same modifier vocabulary:
+在 Select 模式下，3D 与 2D 画布选择共享同一套修饰键词汇：
 
-- `Ctrl/Meta + click` toggles the clicked object in `selectedIds`.
-- `Shift + click` also toggles the clicked canvas object so users can multi-select from
-  either viewport. The scene graph keeps file-browser semantics: `Shift + click` selects
-  the visible range between the last selected row and the clicked row.
-- `Ctrl/Meta + left-drag` on a selected movable object starts direct move from the canvas.
-- `Ctrl/Meta + right-drag` on a selected rotatable object starts direct rotation from the
-  canvas. Rotation snaps to the default angle increment unless Shift is held during the
-  drag.
+- `Ctrl/Meta + click` 在 `selectedIds` 中切换被点击对象。
+- `Shift + click` 同样切换画布对象，便于从任一视口多选。场景图保留文件浏览器语义：`Shift + click` 选中上次选中行与当前行之间的可见范围。
+- 在已选可移动对象上 `Ctrl/Meta + 左拖` 从画布直接开始移动。
+- 在已选可旋转对象上 `Ctrl/Meta + 右拖` 从画布直接开始旋转。拖拽期间旋转吸附到默认角度步进，除非按住 Shift。
 
-The floating helper in `packages/editor/src/components/ui/helpers/helper-manager.tsx`
-mirrors these rules from current selection state and held modifiers. Keep that helper and
-the shortcut dialog in sync when changing selection gestures.
+`packages/editor/src/components/ui/helpers/helper-manager.tsx` 中的浮动辅助
+根据当前选择状态与按住修饰键镜像上述规则。修改选择手势时，须同步更新该辅助与快捷键对话框。
 
 ---
 
-## Rules
+## 规则
 
-- **Never add selection logic to renderers.** Renderers spread `useNodeEvents` events and stop there. All selection decisions live in the selection manager.
-- **Never add editor phase logic to the viewer's SelectionManager.** Phase, mode, and tool awareness belong exclusively in the editor's selection manager.
-- **`useViewer` is the single source of truth for selection state.** Both managers read and write through `setSelection` / `resetSelection`. Nothing else should mutate `selection` directly.
-- **Outliner arrays are mutated in-place** (not replaced) for performance. Don't assign new arrays to `outliner.selectedObjects` or `outliner.hoveredObjects`.
-- **Hover is a separate scalar** (`hoveredId: string | null`), not part of `selectedIds`. Update it via `setHoveredId`.
+- **切勿在渲染器中添加选择逻辑。** 渲染器仅展开 `useNodeEvents` 事件即可。所有选择决策由选择管理器负责。
+- **切勿在查看器 `SelectionManager` 中添加编辑器阶段逻辑。** 阶段、模式与工具感知仅属于编辑器选择管理器。
+- **`useViewer` 是选择状态的唯一真相源。** 两个管理器均通过 `setSelection` / `resetSelection` 读写。不得直接修改 `selection`。
+- **Outliner 数组就地变更**（不替换）以提升性能。不要给 `outliner.selectedObjects` 或 `outliner.hoveredObjects` 赋新数组。
+- **悬停是独立标量**（`hoveredId: string | null`），不属于 `selectedIds`。通过 `setHoveredId` 更新。
 
 ---
 
-## Adding Selectability to a New Node Type
+## 为新节点类型添加可选性
 
-1. Add the type to `SelectableNodeType` in the viewer store / selection manager.
-2. Make sure its renderer calls `useNodeEvents(node, type)` and spreads the handlers.
-3. Add a case to whichever selection strategy needs it (viewer hierarchy level or editor phase).
-4. Ensure `useRegistry` is called in the renderer so the outliner can highlight it.
+1. 在查看器 store / 选择管理器中将类型加入 `SelectableNodeType`。
+2. 确保其渲染器调用 `useNodeEvents(node, type)` 并展开处理器。
+3. 在需要的策略（查看器层级或编辑器阶段）中添加 case。
+4. 确保渲染器中调用 `useRegistry`，以便 outliner 能高亮该节点。

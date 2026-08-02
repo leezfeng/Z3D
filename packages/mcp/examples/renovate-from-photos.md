@@ -1,202 +1,54 @@
-# Renovate an existing flat from photos
+# 基于照片规划改造
 
-This example shows how an agent can combine the `renovation_from_photos`
-prompt with the `analyze_floorplan_image` and `analyze_room_photo` vision
-tools to propose a renovation plan grounded in real photos.
+演示如何组合 `renovation_from_photos` 提示与 `analyze_floorplan_image`、`analyze_room_photo` 视觉工具，基于真实照片提出改造方案。
 
-> **Note:** the vision tools use MCP sampling (`createMessage`), which
-> Claude Desktop supports today. Hosts without sampling support will get a
-> structured `sampling_unavailable` error; fall back to the text-only
-> `from_brief` prompt in that case.
+> **注意：** 视觉工具需 MCP sampling。不支持时用文本 `from_brief`。
 
-## The brief
+## 用户场景
 
-The user drops four photos into the chat:
+用户上传：
 
-1. A floorplan PDF page (exported as PNG).
-2. A photo of the current living room.
-3. A photo of the current kitchen.
-4. An inspirational photo from a magazine — a minimal Scandinavian loft.
+1. 平面图 PDF 导出图
+2. 当前客厅照片
+3. 当前厨房照片
+4. 参考风格照片（如北欧极简）
 
-And types:
+并输入：在现有 footprint 上规划开放、中性色调的改造。
 
-> **User:** Claude, help me plan a renovation. Here's the current plan and
-> two room photos. I want something like this Scandinavian reference —
-> open-plan, neutral tones, keep the footprint.
+## Agent 流程
 
-## What the agent does
-
-The host loads the **`renovation_from_photos`** prompt:
-
-```text
-currentPhotos: ["data:image/png;base64,...", "data:image/jpeg;base64,..."]
-referencePhotos: ["data:image/jpeg;base64,..."]
-goals: "Open-plan living/kitchen, neutral tones, keep the footprint."
-```
-
-The prompt tells the agent to (1) analyze the floorplan, (2) analyze each
-room photo, (3) seed a scene from the floorplan, (4) compare against the
-reference, and (5) propose patches.
-
-### 1. Extract the floorplan
+### 1. 分析平面图
 
 ```jsonc
 // tool: analyze_floorplan_image
-{
-  "name": "analyze_floorplan_image",
-  "arguments": {
-    "image": "data:image/png;base64,iVBORw0KGgoAAAANS...",
-    "scaleHint": "1 m grid, total footprint ~9.5 m × 7 m"
-  }
-}
+{ "image": "data:image/png;base64,..." }
 ```
 
-Under the hood, the tool issues an MCP sampling request to the host with
-the image and a structured prompt asking for walls, rooms, and
-approximate dimensions. The response is validated against the tool's
-output schema:
+提取墙线、房间分区与近似尺寸。
 
-```jsonc
-{
-  "walls": [
-    { "start": [0, 0], "end": [9.5, 0], "thickness": 0.25 },
-    { "start": [9.5, 0], "end": [9.5, 7], "thickness": 0.25 },
-    { "start": [9.5, 7], "end": [0, 7], "thickness": 0.25 },
-    { "start": [0, 7], "end": [0, 0], "thickness": 0.25 },
-    { "start": [4.5, 0], "end": [4.5, 7], "thickness": 0.15 },
-    { "start": [4.5, 3.5], "end": [9.5, 3.5], "thickness": 0.15 }
-  ],
-  "rooms": [
-    { "label": "Living",  "polygon": [[0, 0], [4.5, 0], [4.5, 7], [0, 7]] },
-    { "label": "Kitchen", "polygon": [[4.5, 0], [9.5, 0], [9.5, 3.5], [4.5, 3.5]] },
-    { "label": "Bedroom", "polygon": [[4.5, 3.5], [9.5, 3.5], [9.5, 7], [4.5, 7]] }
-  ],
-  "approximateDimensions": { "widthMeters": 9.5, "depthMeters": 7, "areaSqMeters": 66.5 },
-  "confidence": 0.82
-}
-```
-
-### 2. Analyze the room photos
+### 2. 分析房间照片
 
 ```jsonc
 // tool: analyze_room_photo
-{
-  "name": "analyze_room_photo",
-  "arguments": { "image": "data:image/jpeg;base64,/9j/4AAQ..." }
-}
+{ "image": "data:image/png;base64,..." }
 ```
 
-Response:
+提取净空、可见门窗与固定设备。
 
-```jsonc
-{
-  "approximateDimensions": { "widthMeters": 4.4, "depthMeters": 5.8, "heightMeters": 2.5 },
-  "identifiedFixtures": [
-    { "kind": "sofa",         "approximatePosition": [2.2, 3.5] },
-    { "kind": "coffee-table", "approximatePosition": [2.2, 2.4] },
-    { "kind": "tv-unit",      "approximatePosition": [0.3, 2.0] }
-  ],
-  "identifiedWindows": [
-    { "wallHint": "south", "approximateWidth": 1.4, "approximateHeight": 1.5 }
-  ]
-}
-```
+### 3. 加载或创建场景
 
-The kitchen photo is analyzed the same way.
+`load_scene` 或从平面图分析结果 `apply_patch` 建壳。
 
-### 3. Seed the scene
+### 4. 按改造目标变更
 
-The agent reads `get_scene`, confirms the default empty Site → Building →
-Level is present, and then batch-creates walls matching the floorplan:
+`furnish_room`、删除/新建墙、`place_item`、材质相关 patch（视节点 `slots` 能力）。
 
-```jsonc
-// tool: apply_patch
-{
-  "name": "apply_patch",
-  "arguments": {
-    "patches": [
-      { "op": "create", "parentId": "level-1",
-        "node": { "type": "wall", "start": [0, 0], "end": [9.5, 0],
-                  "thickness": 0.25, "height": 2.5 } },
-      /* ...remaining perimeter + partition walls from the vision result... */
-    ]
-  }
-}
-```
+### 5. 输出说明
 
-The agent then calls `set_zone` three times to seed the Living / Kitchen /
-Bedroom polygons from the floorplan rooms.
+向用户总结：保留结构、建议拆墙/开门位置、家具与饰面方向 — 非施工图纸，需专业复核。
 
-### 4. Cut the identified openings
+## 要点
 
-For each window the vision tool reported, the agent calls `cut_opening`
-against the corresponding perimeter wall:
-
-```jsonc
-{
-  "name": "cut_opening",
-  "arguments": {
-    "wallId": "wall-south",
-    "type": "window",
-    "position": 0.5,
-    "width": 1.4,
-    "height": 1.5
-  }
-}
-```
-
-### 5. Propose the renovation
-
-Guided by the reference photo's analysis (bright neutrals, open plan,
-minimal furnishing), the agent proposes a single logical patch:
-
-- Remove the partition wall between Living and Kitchen.
-- Relocate the kitchen island further west.
-- Delete the bulky TV unit item; leave the sofa and coffee table.
-- Re-label the merged zone `"Open-Plan Living / Kitchen"`.
-
-All of that goes into one `apply_patch`:
-
-```jsonc
-{
-  "name": "apply_patch",
-  "arguments": {
-    "patches": [
-      { "op": "delete", "id": "wall-partition-living-kitchen", "cascade": false },
-      { "op": "update", "id": "zone-living", "data": { "label": "Open-Plan Living / Kitchen",
-                                                         "polygon": [[0, 0], [9.5, 0],
-                                                                     [9.5, 3.5], [0, 3.5]] } },
-      { "op": "delete", "id": "zone-kitchen", "cascade": false }
-      /* + item moves / deletes for the TV unit etc. */
-    ]
-  }
-}
-```
-
-The user can walk back with `undo`; `redo` returns them to the proposal.
-
-### 6. Sanity-check
-
-```jsonc
-// tool: validate_scene
-{ "name": "validate_scene", "arguments": {} }
-// → { "valid": true, "errors": [] }
-
-// tool: check_collisions
-{ "name": "check_collisions", "arguments": { "levelId": "level-1" } }
-// → { "collisions": [] }
-```
-
-The agent reports a summary of the changes plus the approximate new
-usable area (from the summary resource), and the user opens the scene in
-`@pascal-app/viewer` to see the renovated 3D layout.
-
-## Takeaways
-
-- The vision tools only return **data**. They don't mutate the scene —
-  the agent is explicit about every structural change via `apply_patch`.
-- Photos supply priors (approximate dimensions, fixture types) that a
-  brief-only workflow can't. Combine them with `from_brief`-style
-  prompts when the user has both a reference and concrete text goals.
-- All renovation steps are a single temporal step per patch, so the user
-  can compare before/after with `undo` / `redo`.
+- 照片尺寸为估计，不可直接当施工图。
+- 改造 patch 应小步、可 undo。
+- 与编辑器共库时可在 3D 中即时查看 Agent 修改。

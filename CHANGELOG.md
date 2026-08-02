@@ -1,95 +1,59 @@
-# Changelog
+# 更新日志
 
-## 1.0.0-beta.1 (2026-07-30)
+## 1.0.0-beta.1（2026-07-30）
 
-The first Pascal Editor 1.0 beta. Relative to
-[v0.9.1](https://github.com/pascalorg/editor/releases/tag/v0.9.1), this release
-focuses the editor around a stable extensible scene model and production-grade
-architectural workflows.
+首个 1.0 beta。相对 v0.9.1，本版本围绕可扩展场景模型与生产级建筑工作流聚焦。
 
-### Highlights
+### 亮点
 
-- **Terrain sculpting** — raise, lower, flatten, and smooth a compact height field with a persistent brush, live grid feedback, subtle continuous sound, undo-safe strokes, terrain raycasting, and first-person collision.
-- **Terrain-aware construction** — walls, slabs, stairs, fences, columns, items, and other floor-placed nodes resolve stacked support and update live while terrain is sculpted. Wall and slab foundations can fill down to terrain without changing authored height or thickness.
-- **Vertical modeling** — stored storey heights, raised-support drafting, explicit elevation anchors and guides, slab/deck stacking, auto-room surface elevation, wall/ceiling clamps, and support-aware placement above or below slabs.
-- **Plugin and node architecture** — public node definitions, the built-in nodes package, plugin management, host integration primitives, and first-party Nature and MEP workflows.
-- **Floor-plan and export workflows** — faster navigation, contextual dimensions and modes, more reliable placement and selection, textured GLB plus STL/OBJ export, capture framing, and hardened bake/walkthrough paths.
-- **Rendering and interaction quality** — grounded lighting, safer WebGPU/WebGL fallbacks, deterministic snapping, group manipulation, improved camera/compass synchronization, and resilient legacy-scene migration.
+- **地形雕刻** — 抬升、降低、平整、平滑紧凑高度场；持久画笔、实时网格反馈、撤销安全笔画、地形射线检测与第一人称碰撞。
+- **地形感知建造** — 墙、楼板、楼梯、围栏、柱、物品等落地节点解析堆叠支撑，地形雕刻时实时更新；墙/楼板基础可向下填充至地形而不改变设计高度或厚度。
+- **垂直建模** — 存储楼层高度、抬升支撑起草、标高锚点与引导、楼板/平台堆叠、自动房间表面标高、墙/顶棚约束、楼板上下方支撑感知放置。
+- **插件与节点架构** — 公开节点定义、内置 nodes 包、插件管理、宿主集成原语，以及 Nature、MEP 等一等流程。
+- **平面图与导出** — 更快导航、上下文尺寸与模式、更可靠放置与选择、纹理 GLB 及 STL/OBJ 导出、取景与加固的烘焙/漫游路径。
+- **渲染与交互质量** — 接地光照、更安全的 WebGPU/WebGL 回退、确定性吸附、组操纵、相机/罗盘同步、旧场景迁移加固。
 
-### Packages
+### 包版本
 
-All public packages are published as `1.0.0-beta.1` under the npm `beta`
-dist-tag. Stable `latest` installations remain on the 0.x line during the beta.
+各公开包以 npm `beta` dist-tag 发布 `1.0.0-beta.1`。稳定 `latest` 在 beta 期间仍为 0.x。
 
-### Contributors
+---
 
-Thank you to [@wass08](https://github.com/wass08),
-[@sudhir9297](https://github.com/sudhir9297),
-[@anton-pascal](https://github.com/anton-pascal),
-[@konevenkatesh](https://github.com/konevenkatesh),
-[@MateoSaettone](https://github.com/MateoSaettone),
-[@ruok-dev](https://github.com/ruok-dev),
-[@mvanhorn](https://github.com/mvanhorn), and
-[@kuishou68](https://github.com/kuishou68) for their work across the editor,
-viewer, node library, MCP integration, documentation, and stability fixes.
+## 0.6.0（2026-04-21）
 
-**Full changelog**:
-https://github.com/pascalorg/editor/compare/v0.9.1...v1.0.0-beta.1
+### 功能
 
-## 0.6.0 (2026-04-21)
+- **多表面材质系统** — 墙、楼梯、屋顶按表面材质，支持点击目标 3D 编辑
+- **自动墙-房间生成** — 闭合墙环自动分割并生成楼板
+- **楼梯-楼板集成** — 楼梯驱动楼板/顶棚开洞，墙环自动生成顶棚
+- **曲线围栏** + 端点移动工具
+- **13 种材质预设** — 花岗岩、大理石、拼花、壁纸、木材等
+- **场景导出** — GLB、STL、OBJ
+- **街景 / 漫游模式**
+- **复制项目**
+- **可编辑墙长滑块**
+- **无限拖拽滑块**（PointerLock API）
+- **材质系统增强**
+- **编辑器布局 v2** + 3D 框选
+- **移动/旋转建筑** + 各工具相对定位
+- **网格吸附工具栏**
+- **楼板/顶棚开洞按钮**（浮动操作菜单）
 
-### Features
+### 修复
 
-- **Multi-surface material system** — per-surface materials for walls, stairs, roofs with click-targeted 3D editing ([#266](https://github.com/pascalorg/editor/pull/266)) by [@sudhir9297](https://github.com/sudhir9297)
-- **Automatic wall-room generation** — closed wall loops auto-split and generate slabs ([#255](https://github.com/pascalorg/editor/pull/255), [#257](https://github.com/pascalorg/editor/pull/257)) by [@sudhir9297](https://github.com/sudhir9297)
-- **Stair-slab integration** — stair-driven cutouts in slabs and ceilings, auto ceilings from wall loops
-- **Curved fence support** + endpoint move tools ([#267](https://github.com/pascalorg/editor/pull/267)) by [@sudhir9297](https://github.com/sudhir9297)
-- **13 material presets** — granite, marble, parquet, wallpaper, wood and more ([#231](https://github.com/pascalorg/editor/pull/231)) by [@sudhir9297](https://github.com/sudhir9297)
-- **Export scene system** — GLB, STL, OBJ formats ([#203](https://github.com/pascalorg/editor/pull/203)) by [@zephran-dev](https://github.com/zephran-dev), with STL/OBJ groundwork by [@mvanhorn](https://github.com/mvanhorn) ([#175](https://github.com/pascalorg/editor/pull/175))
-- **Street view / walkthrough mode** ([#173](https://github.com/pascalorg/editor/pull/173)) by [@Yashism](https://github.com/Yashism)
-- **Duplicate project** ([#178](https://github.com/pascalorg/editor/pull/178)) by [@kleenkanteen](https://github.com/kleenkanteen)
-- **Editable wall length slider** ([#195](https://github.com/pascalorg/editor/pull/195)) by [@zephran-dev](https://github.com/zephran-dev)
-- **Infinity dragging slider** using PointerLock API ([#206](https://github.com/pascalorg/editor/pull/206)) by [@claygeo](https://github.com/claygeo)
-- **Material system enhancements** ([#201](https://github.com/pascalorg/editor/pull/201)) by [@PMAT77](https://github.com/PMAT77)
-- **Editor layout redesign v2** + 3D box select
-- **Move/rotate building** + relative positioning for all tools
-- **Grid snap toolbar controls**
-- **Cut-out button** in floating action menu for slabs and ceilings
-
-### Fixes
-
-- **WebGPU renderer** — await `renderer.init()` in Canvas GL factory ([#233](https://github.com/pascalorg/editor/pull/233)) by [@b9llach](https://github.com/b9llach)
-- **WebGPU fallback** — skip post-processing when unavailable ([#234](https://github.com/pascalorg/editor/pull/234)) by [@b9llach](https://github.com/b9llach)
-- **Crash on mode switch** — fix crash when switching to Furniture mode ([#237](https://github.com/pascalorg/editor/pull/237)) by [@txhno](https://github.com/txhno)
-- **Crash on duplicate** — prevent crash when duplicating elements ([#239](https://github.com/pascalorg/editor/pull/239)) by [@nnhhoang](https://github.com/nnhhoang)
-- **Delete walls/slabs** via floating action menu ([#180](https://github.com/pascalorg/editor/pull/180)) by [@nnhhoang](https://github.com/nnhhoang)
-- **Counter-clockwise rotation** — T key for CCW rotation on selected nodes ([#184](https://github.com/pascalorg/editor/pull/184)) by [@nnhhoang](https://github.com/nnhhoang)
-- **Scene singleton cleanup** — release singletons on Editor unmount ([#214](https://github.com/pascalorg/editor/pull/214)) by [@geopenta](https://github.com/geopenta)
-- **State management & memory leaks** ([#152](https://github.com/pascalorg/editor/pull/152)) by [@hobostay](https://github.com/hobostay)
-- **Ghost wall prevention** — use WALL_MIN_LENGTH constant ([#168](https://github.com/pascalorg/editor/pull/168)) by [@zephran-dev](https://github.com/zephran-dev)
-- **Catalog image optimization** — add sizes and loading props ([#189](https://github.com/pascalorg/editor/pull/189)) by [@korvixhq](https://github.com/korvixhq)
-- **Code cleanup** — remove unused `@ts-expect-error` directive ([#150](https://github.com/pascalorg/editor/pull/150)) by [@cs68614-hash](https://github.com/cs68614-hash)
-- Robust undo/redo with nested history pause/resume
-- Post-processing recovery after duplicate scene mutations
-- Improved snapping across all geometry types
-- Thumbnails, placement, and responsiveness improvements
-- Stair elevation sync with floor slabs
-
-### Contributors
-
-A huge thank you to everyone who contributed to this release! 🎉
-
-- [@sudhir9297](https://github.com/sudhir9297) — material system, wall-room generation, curved walls, stairs, fences (7 PRs!)
-- [@zephran-dev](https://github.com/zephran-dev) — export system, wall length slider, ghost wall fix
-- [@nnhhoang](https://github.com/nnhhoang) — rotation controls, delete actions, crash fix
-- [@b9llach](https://github.com/b9llach) — WebGPU renderer fixes
-- [@txhno](https://github.com/txhno) — furniture mode crash fix
-- [@Yashism](https://github.com/Yashism) — street view / walkthrough mode
-- [@claygeo](https://github.com/claygeo) — infinity dragging slider
-- [@geopenta](https://github.com/geopenta) — scene singleton cleanup
-- [@kleenkanteen](https://github.com/kleenkanteen) — duplicate project feature
-- [@mvanhorn](https://github.com/mvanhorn) — STL/OBJ export formats
-- [@PMAT77](https://github.com/PMAT77) — material system enhancements
-- [@korvixhq](https://github.com/korvixhq) — catalog image optimization
-- [@hobostay](https://github.com/hobostay) — state management & memory leak fixes
-- [@cs68614-hash](https://github.com/cs68614-hash) — code cleanup
+- **WebGPU 渲染器** — Canvas GL 工厂中 `await renderer.init()`
+- **WebGPU 回退** — 不可用时跳过后期处理
+- **模式切换崩溃** — 家具模式
+- **复制崩溃**
+- **浮动菜单删除墙/楼板**
+- **逆时针旋转** — T 键
+- **场景单例清理** — Editor 卸载时释放
+- **状态管理与内存泄漏**
+- **幽灵墙** — `WALL_MIN_LENGTH` 常量
+- **目录图优化** — sizes 与 loading props
+- **代码清理** — 移除无用 `@ts-expect-error`
+- 嵌套历史暂停/恢复的 undo/redo
+- 重复场景变更后的后期处理恢复
+- 各几何类型吸附改进
+- 缩略图、放置与响应式改进
+- 楼梯标高与楼板同步
