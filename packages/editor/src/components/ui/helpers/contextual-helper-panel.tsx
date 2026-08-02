@@ -7,8 +7,10 @@ import {
 } from '../../../lib/continuation'
 import type { ContextualShortcutHint } from '../../../lib/contextual-help'
 import { hasActivePaintMaterial } from '../../../lib/material-paint'
-import { paintScopeLabel, type PaintScope } from '../../../lib/paint-scope'
+import { localizedPaintScopeLabel, type PaintScope } from '../../../lib/paint-scope'
 import { sfxEmitter } from '../../../lib/sfx-bus'
+import { useLocaleStore } from '../../../store/use-locale'
+import { translateUi } from '../../../i18n/ui-strings'
 import {
   cycleSnappingModeIn,
   resolveSnapFlags,
@@ -170,36 +172,39 @@ function nextGridSnapStep(step: GridSnapStep): GridSnapStep {
 // The active interaction's snapping controls, scoped to its context (wall / item
 // / polygon) so each action shows only the modes that make sense for it.
 function SnappingChips({ context }: { context: SnapContext }) {
+  const locale = useLocaleStore((s) => s.locale)
   const snappingMode = useEditor((s) => s.snappingModeByContext[context])
   const setSnappingMode = useEditor((s) => s.setSnappingMode)
   const gridSnapStep = useEditor((s) => s.gridSnapStep)
   const setGridSnapStep = useEditor((s) => s.setGridSnapStep)
 
   const gridActive = resolveSnapFlags(snappingMode).grid
+  const snappingLabel = translateUi(locale, SNAPPING_MODE_LABELS[snappingMode])
+  const snappingText = translateUi(locale, `Snapping: ${snappingLabel}`)
 
   return (
     <>
       <ChipRow
-        ariaLabel={`Snapping: ${SNAPPING_MODE_LABELS[snappingMode]}`}
+        ariaLabel={snappingText}
         icon={SNAPPING_MODE_ICONS[snappingMode]}
-        label={`Snapping: ${SNAPPING_MODE_LABELS[snappingMode]}`}
+        label={snappingText}
         onClick={() => {
           setSnappingMode(context, cycleSnappingModeIn(context, snappingMode))
           sfxEmitter.emit('sfx:grid-snap')
         }}
         shortcut="Shift"
-        tooltip="Snapping mode — click or press Shift to cycle"
+        tooltip={translateUi(locale, 'Snapping mode — click or press Shift to cycle')}
       />
       {gridActive ? (
         <ChipRow
-          ariaLabel={`Grid step: ${gridSnapStep.toFixed(2)} m`}
-          label={`Grid: ${gridSnapStep.toFixed(2)} m`}
+          ariaLabel={translateUi(locale, `Grid step: ${gridSnapStep.toFixed(2)} m`)}
+          label={translateUi(locale, `Grid: ${gridSnapStep.toFixed(2)} m`)}
           onClick={() => {
             setGridSnapStep(nextGridSnapStep(gridSnapStep))
             sfxEmitter.emit('sfx:grid-snap')
           }}
           shortcut="Ctrl"
-          tooltip="Grid step — click or tap Ctrl to cycle"
+          tooltip={translateUi(locale, 'Grid step — click or tap Ctrl to cycle')}
         />
       ) : null}
     </>
@@ -211,26 +216,29 @@ function SnappingChips({ context }: { context: SnapContext }) {
 // current value's label, and clicking the row (or the hint's key, handled by
 // the tool itself) cycles it.
 function ToolHintChipRow({ hint }: { hint: ToolHint & { chip: NonNullable<ToolHint['chip']> } }) {
+  const locale = useLocaleStore((s) => s.locale)
   const { chip } = hint
   const value = useSyncExternalStore(chip.subscribe, chip.value, chip.value)
-  const label = chip.labels[value] ?? hint.label
+  const rawLabel = chip.labels[value] ?? hint.label
+  const label = translateUi(locale, rawLabel)
   return (
     <ChipRow
       ariaLabel={label}
       icon={chip.icons?.[value]}
       label={label}
       onClick={chip.cycle}
-      shortcut={hint.key}
-      tooltip={chip.tooltip}
+      shortcut={translateUi(locale, hint.key)}
+      tooltip={chip.tooltip ? translateUi(locale, chip.tooltip) : undefined}
     />
   )
 }
 
 function ContinuationChip({ context }: { context: ContinuationContext }) {
+  const locale = useLocaleStore((s) => s.locale)
   const mode = useEditor((s) => s.getContinuation(context))
   const cycleContinuation = useEditor((s) => s.cycleContinuation)
   const profile = CONTINUATION_PROFILES[context]
-  const label = profile.labels[mode] ?? mode
+  const label = translateUi(locale, profile.labels[mode] ?? mode)
   const icon = profile.icons[mode] ?? 'lucide:repeat'
 
   return (
@@ -240,35 +248,42 @@ function ContinuationChip({ context }: { context: ContinuationContext }) {
       label={label}
       onClick={() => cycleContinuation(context)}
       shortcut="C"
-      tooltip="Continuation — click or press C to cycle"
+      tooltip={translateUi(locale, 'Continuation — click or press C to cycle')}
     />
   )
 }
 
 function FenceContinuationChips() {
+  const locale = useLocaleStore((s) => s.locale)
   const mode = useEditor((s) => s.getContinuation('fence'))
   const setContinuation = useEditor((s) => s.setContinuation)
   const curveStarted = useFenceCurveDraft((s) => s.pointCount > 0)
 
   const isCurved = mode === 'curved'
   const straightMode = isCurved ? 'continuous' : mode
-  const straightLabel = straightMode === 'single' ? 'Straight: Single' : 'Straight: Continuous'
+  const straightLabelRaw = straightMode === 'single' ? 'Straight: Single' : 'Straight: Continuous'
+  const straightLabel = translateUi(locale, straightLabelRaw)
   const straightIcon = straightMode === 'single' ? 'lucide:minus' : 'lucide:waypoints'
-  const typeLabel = isCurved ? 'Type: Curved' : 'Type: Straight'
+  const typeLabelRaw = isCurved ? 'Type: Curved' : 'Type: Straight'
+  const typeLabel = translateUi(locale, typeLabelRaw)
   const typeIcon = isCurved ? 'lucide:spline' : 'lucide:minus'
+  const fenceTypeName = translateUi(locale, isCurved ? 'Curved' : 'Straight')
 
   return (
     <>
       <ChipRow
-        ariaLabel={`Fence type: ${isCurved ? 'Curved' : 'Straight'}`}
+        ariaLabel={translateUi(locale, `Fence type: ${fenceTypeName}`)}
         icon={typeIcon}
         label={typeLabel}
         onClick={() => setContinuation('fence', isCurved ? 'continuous' : 'curved')}
         shortcut="T"
-        tooltip="Fence type — click or press T to switch between straight and curved"
+        tooltip={translateUi(
+          locale,
+          'Fence type — click or press T to switch between straight and curved',
+        )}
       />
       <ChipRow
-        ariaLabel={`Fence continuation: ${straightLabel}`}
+        ariaLabel={translateUi(locale, `Fence continuation: ${straightLabel}`)}
         disabled={isCurved}
         icon={straightIcon}
         label={straightLabel}
@@ -280,17 +295,17 @@ function FenceContinuationChips() {
         shortcut="C"
         tooltip={
           isCurved
-            ? 'Straight continuation is unavailable while curved fence type is active'
-            : 'Straight fence continuation — click or press C to toggle'
+            ? translateUi(
+                locale,
+                'Straight continuation is unavailable while curved fence type is active',
+              )
+            : translateUi(locale, 'Straight fence continuation — click or press C to toggle')
         }
       />
-      {/* Curved fences are committed by a closing gesture rather than per-click,
-          so the finish keys aren't discoverable on their own — surface them, but
-          only once the user has placed a point and a curve is actually in flight. */}
       {isCurved && curveStarted ? (
         <ChipRow
           icon="lucide:circle-check"
-          label="Finish curve (or double-click)"
+          label={translateUi(locale, 'Finish curve (or double-click)')}
           shortcut="Enter"
         />
       ) : null}
@@ -309,8 +324,7 @@ const PAINT_SCOPE_ICONS: Record<PaintScope, string> = {
 // derived `paintHover` (scopes + labels), so it works for any kind without a
 // per-target table.
 function PaintScopeChip() {
-  // What the cursor is over (that's what the next click paints). `null` when not
-  // over a paintable surface — including an item with no slots.
+  const locale = useLocaleStore((s) => s.locale)
   const paintHover = useEditor((s) => s.paintHover)
   const paintScope = useEditor((s) => s.paintScope)
   const cyclePaintScope = useEditor((s) => s.cyclePaintScope)
@@ -320,13 +334,21 @@ function PaintScopeChip() {
   // Nothing to paint with yet (no material picked, not erasing) → the first step
   // is choosing a material, so say that before anything about scope or hovering.
   if (!(paintEraser || hasActivePaintMaterial(activePaintMaterial))) {
-    return <ChipRow icon="lucide:palette" label="Select a material to paint" />
+    return (
+      <ChipRow
+        icon="lucide:palette"
+        label={translateUi(locale, 'Select a material to paint')}
+      />
+    )
   }
 
-  // Not over anything paintable → guide the user to hover, still teaching Shift.
   if (!paintHover) {
     return (
-      <ChipRow icon="lucide:mouse-pointer-click" label="Hover a surface to paint" shortcut="Shift" />
+      <ChipRow
+        icon="lucide:mouse-pointer-click"
+        label={translateUi(locale, 'Hover a surface to paint')}
+        shortcut="Shift"
+      />
     )
   }
 
@@ -337,23 +359,21 @@ function PaintScopeChip() {
 
   // Paintable but with no scope choice (roof, a one-slot node, …) → a passive
   // row that still names the surface, so the user always sees what they'll paint.
+  const scopeLabel = localizedPaintScopeLabel(locale, effective, paintHover)
+  const paintLabel = translateUi(locale, `Paint: ${scopeLabel}`)
+
   if (scopes.length <= 1) {
-    return (
-      <ChipRow
-        icon={PAINT_SCOPE_ICONS[effective]}
-        label={`Paint: ${paintScopeLabel(effective, paintHover)}`}
-      />
-    )
+    return <ChipRow icon={PAINT_SCOPE_ICONS[effective]} label={paintLabel} />
   }
 
   return (
     <ChipRow
-      ariaLabel={`Paint scope: ${paintScopeLabel(effective, paintHover)}`}
+      ariaLabel={translateUi(locale, `Paint scope: ${scopeLabel}`)}
       icon={PAINT_SCOPE_ICONS[effective]}
-      label={`Paint: ${paintScopeLabel(effective, paintHover)}`}
+      label={paintLabel}
       onClick={() => cyclePaintScope()}
       shortcut="Shift"
-      tooltip="Paint scope — click or press Shift to cycle"
+      tooltip={translateUi(locale, 'Paint scope — click or press Shift to cycle')}
     />
   )
 }
@@ -375,6 +395,8 @@ export function ContextualHelperPanel({
   showPaintScope?: boolean
   continuationContext?: ContinuationContext | null
 }) {
+  const locale = useLocaleStore((s) => s.locale)
+
   if (
     hints.length === 0 &&
     chipHints.length === 0 &&
@@ -413,11 +435,11 @@ export function ContextualHelperPanel({
                 hint.active ? 'font-medium text-white' : 'text-muted-foreground',
               )}
             >
-              {hint.label}
+              {translateUi(locale, hint.label)}
             </div>
             {hint.subtitle ? (
               <div className="text-[10px] text-muted-foreground/70 leading-snug">
-                {hint.subtitle}
+                {translateUi(locale, hint.subtitle)}
               </div>
             ) : null}
           </div>

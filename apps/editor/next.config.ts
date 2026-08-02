@@ -1,4 +1,10 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { NextConfig } from 'next'
+
+const appDir = path.dirname(fileURLToPath(import.meta.url))
+const monorepoRoot = path.resolve(appDir, '..', '..')
+const localModules = path.join(appDir, 'node_modules')
 
 const nextConfig: NextConfig = {
   logging: {
@@ -17,11 +23,13 @@ const nextConfig: NextConfig = {
     '@dgreenheck/ez-tree',
   ],
   turbopack: {
+    root: monorepoRoot,
     resolveAlias: {
-      react: './node_modules/react',
-      three: './node_modules/three',
-      '@react-three/fiber': './node_modules/@react-three/fiber',
-      '@react-three/drei': './node_modules/@react-three/drei',
+      next: path.join(localModules, 'next'),
+      react: path.join(localModules, 'react'),
+      three: path.join(localModules, 'three'),
+      '@react-three/fiber': path.join(localModules, '@react-three/fiber'),
+      '@react-three/drei': path.join(localModules, '@react-three/drei'),
     },
   },
   experimental: {
@@ -41,6 +49,14 @@ const nextConfig: NextConfig = {
         hostname: '**',
       },
     ],
+  },
+  // 开发模式默认用内存缓存，减少 .next/cache 对磁盘的频繁写入。
+  // 若更看重编译速度、可接受更大磁盘缓存，设置 WEBPACK_DISK_CACHE=1。
+  webpack: (config, { dev }) => {
+    if (dev && process.env.WEBPACK_DISK_CACHE !== '1') {
+      config.cache = { type: 'memory' }
+    }
+    return config
   },
 }
 

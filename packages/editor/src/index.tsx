@@ -18,6 +18,9 @@ export {
   useScene,
 } from '@pascal-app/core'
 export { useViewer } from '@pascal-app/viewer'
+export { I18nProvider, useLocale, useT } from './i18n'
+export { translateBuildType, translateDisplayLabel, translateUi } from './i18n/translate'
+export { getLocalizedLevelDisplayName } from './i18n/level-display'
 export type { EditorProps } from './components/editor'
 export { default as Editor } from './components/editor'
 // Headless component aliases: the implementation files keep their

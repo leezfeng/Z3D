@@ -79,6 +79,25 @@ export function paintScopeLabel(scope: PaintScope, info: PaintHoverInfo): string
   }
 }
 
+/** Locale-aware label for the paint-scope HUD chip. */
+export function localizedPaintScopeLabel(
+  locale: 'en' | 'zh',
+  scope: PaintScope,
+  info: PaintHoverInfo,
+): string {
+  if (locale !== 'zh') return paintScopeLabel(scope, info)
+  switch (scope) {
+    case 'object':
+      return `整个${info.nodeNoun}`
+    case 'matching':
+      return '全部匹配'
+    case 'room':
+      return '房间'
+    default:
+      return info.slotLabel || '此表面'
+  }
+}
+
 /**
  * All paintable slot roles of a node. Prefers the kind's declared
  * `capabilities.slots` (node-authored, stable); falls back to the runtime mesh

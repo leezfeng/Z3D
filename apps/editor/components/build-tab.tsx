@@ -8,8 +8,11 @@ import {
   MaterialPaintPanel,
   TerrainSculptPanel,
   triggerSFX,
+  translateBuildType,
+  translateUi,
   useEditor,
   useFloorplanMode,
+  useLocale,
 } from '@pascal-app/editor'
 import { useLiquidLineToolOptions } from '@pascal-app/nodes'
 import Image from 'next/image'
@@ -78,7 +81,7 @@ const BASE_BUILD_TYPES: BuildType[] = [
   { id: 'terrain', label: 'Terrain', iconSrc: '/icons/mesh.webp', mode: 'terrain-sculpt' },
 ]
 
-function collectBuildTypes(floorplanMode: FloorplanMode): BuildType[] {
+function collectBuildTypes(floorplanMode: FloorplanMode, locale: 'en' | 'zh'): BuildType[] {
   const baseKinds = new Set(BASE_BUILD_TYPES.flatMap((type) => (type.kind ? [type.kind] : [])))
   const tools = BASE_BUILD_TYPES.filter((type) => type.kind).map((type, index) => ({
     ...type,
@@ -101,7 +104,7 @@ function collectBuildTypes(floorplanMode: FloorplanMode): BuildType[] {
     tools.push({
       id: kind,
       kind,
-      label: presentation.label,
+      label: translateUi(locale, presentation.label),
       iconSrc: presentation.icon.kind === 'url' ? presentation.icon.src : '/icons/spawn-point.webp',
       paletteOrder: presentation.paletteOrder ?? Number.MAX_SAFE_INTEGER,
     })
@@ -204,12 +207,14 @@ const MEP_TOOL_KINDS = new Set<string>([
 ])
 
 export function BuildTab() {
+  const { locale } = useLocale()
+  const localizedLabel = (id: string, fallback: string) => translateBuildType(locale, id, fallback)
   const activeTool = useEditor((s) => s.tool)
   const mode = useEditor((s) => s.mode)
   const floorplanMode = useFloorplanMode((s) => s.mode)
   const follow = useLiquidLineToolOptions((s) => s.follow)
   const toggleFollow = useLiquidLineToolOptions((s) => s.toggleFollow)
-  const buildTypes = useMemo(() => collectBuildTypes(floorplanMode), [floorplanMode])
+  const buildTypes = useMemo(() => collectBuildTypes(floorplanMode, locale), [floorplanMode, locale])
 
   // The fitting / follow tools are armed from a segment's panel, not a grid
   // tile — keep the segment tile lit so the panel (and the way back) stays
@@ -236,19 +241,16 @@ export function BuildTab() {
     const features: RoofFeature[] = []
     for (const [kind, def] of nodeRegistry.entries()) {
       if (def.capabilities.roofAccessory === undefined) continue
-      // Door / window declare `roofAccessory` for the wall-face cut but
-      // already have their own Build tiles — listing them here too
-      // would duplicate the entry under Roof → Features.
       if (def.capabilities.wallOpeningPlacement) continue
       const icon = def.presentation?.icon
       features.push({
         kind,
-        label: def.presentation?.label ?? kind,
+        label: translateUi(locale, def.presentation?.label ?? kind),
         iconSrc: icon?.kind === 'url' ? icon.src : ROOF_FEATURE_FALLBACK_ICON,
       })
     }
     return features
-  }, [])
+  }, [locale])
 
   // Tile highlight derives from the single source of truth (the active tool /
   // mode), never a separate local selection — so keyboard shortcuts and panel
@@ -323,7 +325,7 @@ export function BuildTab() {
                     type="button"
                   >
                     <Image
-                      alt={type.label}
+                      alt={localizedLabel(type.id, type.label)}
                       className="size-full object-contain transition-transform duration-200 group-hover:scale-110"
                       height={48}
                       src={type.iconSrc}
@@ -332,7 +334,7 @@ export function BuildTab() {
                   </button>
                 </TooltipTrigger>
                 <TooltipContent className="pointer-events-none" side="top">
-                  {type.label}
+                  {localizedLabel(type.id, type.label)}
                 </TooltipContent>
               </Tooltip>
             )

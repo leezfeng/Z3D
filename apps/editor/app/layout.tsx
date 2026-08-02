@@ -33,9 +33,10 @@ export default function RootLayout({
     <html
       className={`${geistSans.variable} ${geistMono.variable} ${GeistPixelSquare.variable} ${barlow.variable}`}
       lang="en"
+      suppressHydrationWarning
     >
       <body className="font-sans">
-        <ClientBootstrap enableDevDiagnostics={enableDevDiagnostics}>{children}</ClientBootstrap>
+        <ClientBootstrap>{children}</ClientBootstrap>
         {enableDevDiagnostics && <Agentation />}
       </body>
     </html>

@@ -12,6 +12,8 @@ import {
   useSyncExternalStore,
 } from 'react'
 import useEditor from '../../../store/use-editor'
+import { useLocaleStore } from '../../../store/use-locale'
+import { translateUi } from '../../../i18n/ui-strings'
 import { editorHostPanelRegistry, type EditorHostPanel } from '../../../lib/plugin-panels'
 import { ErrorBoundary } from '../primitives/error-boundary'
 import type { ExtraPanel } from './icon-rail'
@@ -49,12 +51,17 @@ function renderIconRef(ref: IconRef): ReactNode {
 }
 
 function PluginPanelCrashed({ label }: { label: string }) {
+  const locale = useLocaleStore((s) => s.locale)
   return (
     <div className="flex flex-col gap-2 p-4 text-sm">
-      <p className="font-medium text-sidebar-foreground">"{label}" plugin crashed</p>
+      <p className="font-medium text-sidebar-foreground">
+        {translateUi(locale, `"${label}" plugin crashed`)}
+      </p>
       <p className="text-sidebar-foreground/50 text-xs">
-        This panel hit an error and was unloaded for this session. The rest of the editor is
-        unaffected — reload to try again.
+        {translateUi(
+          locale,
+          'This panel hit an error and was unloaded for this session. The rest of the editor is unaffected — reload to try again.',
+        )}
       </p>
     </div>
   )
@@ -71,7 +78,13 @@ function resolvePanelComponent(panel: EditorHostPanel): ComponentType {
   const Lazy = lazy(panel.component)
   const Wrapped: ComponentType = () => (
     <ErrorBoundary fallback={<PluginPanelCrashed label={panel.label} />}>
-      <Suspense fallback={<div className="p-4 text-sidebar-foreground/50 text-sm">Loading…</div>}>
+      <Suspense
+        fallback={
+          <div className="p-4 text-sidebar-foreground/50 text-sm">
+            <LoadingFallback />
+          </div>
+        }
+      >
         <Lazy />
       </Suspense>
     </ErrorBoundary>
@@ -79,6 +92,11 @@ function resolvePanelComponent(panel: EditorHostPanel): ComponentType {
   Wrapped.displayName = `PluginPanel(${panel.id})`
   wrappedPanelCache.set(panel.component, Wrapped)
   return Wrapped
+}
+
+function LoadingFallback() {
+  const locale = useLocaleStore((s) => s.locale)
+  return translateUi(locale, 'Loading…')
 }
 
 /**
@@ -93,6 +111,7 @@ function resolvePanelComponent(panel: EditorHostPanel): ComponentType {
  * authoring panel like Nature doesn't ride into the studio rail.
  */
 export function useHostPanels(hostPanels?: ExtraPanel[]): ExtraPanel[] {
+  const locale = useLocaleStore((s) => s.locale)
   const registered = useSyncExternalStore(
     editorHostPanelRegistry.subscribe,
     editorHostPanelRegistry.getSnapshot,
@@ -120,13 +139,20 @@ export function useHostPanels(hostPanels?: ExtraPanel[]): ExtraPanel[] {
     .map(
       (p): ExtraPanel => ({
         id: p.id,
-        label: p.label,
+        label: translateUi(locale, p.label),
         icon: renderIconRef(p.icon),
         component: resolvePanelComponent(p),
         pluginId: p.pluginId,
       }),
     )
   const manager =
-    workspaceMode === 'edit' && !hostIds.has(pluginsManagerPanel.id) ? [pluginsManagerPanel] : []
+    workspaceMode === 'edit' && !hostIds.has(pluginsManagerPanel.id)
+      ? [
+          {
+            ...pluginsManagerPanel,
+            label: translateUi(locale, pluginsManagerPanel.label),
+          },
+        ]
+      : []
   return [...(hostPanels ?? []), ...fromRegistry, ...manager]
 }

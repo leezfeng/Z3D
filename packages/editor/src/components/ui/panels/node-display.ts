@@ -1,4 +1,6 @@
 import type { AnyNode } from '@pascal-app/core'
+import { translateNodeType } from '../../../i18n/translate'
+import { useLocaleStore } from '../../../store/use-locale'
 
 export type NodeDisplay = {
   icon: string
@@ -24,17 +26,21 @@ const TYPE_DEFAULTS: Record<string, NodeDisplay> = {
 }
 
 export function getNodeDisplay(node: AnyNode | null | undefined): NodeDisplay {
-  if (!node) return { icon: '/icons/select.webp', label: 'Selection' }
+  const locale = useLocaleStore.getState().locale
+  if (!node) {
+    return { icon: '/icons/select.webp', label: translateNodeType(locale, 'selection', 'Selection') }
+  }
   const fallback = TYPE_DEFAULTS[node.type] ?? { icon: '/icons/select.webp', label: node.type }
+  const typeLabel = translateNodeType(locale, node.type, fallback.label)
   // Item nodes carry an asset with its own thumbnail/name
   if (node.type === 'item') {
     return {
       icon: node.asset?.thumbnail || fallback.icon,
-      label: node.name || node.asset?.name || fallback.label,
+      label: node.name || node.asset?.name || typeLabel,
     }
   }
   return {
     icon: fallback.icon,
-    label: node.name || fallback.label,
+    label: node.name || typeLabel,
   }
 }

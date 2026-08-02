@@ -4,6 +4,8 @@ import type { AssetInput } from '@pascal-app/core'
 import { resolveCdnUrl, useViewer } from '@pascal-app/viewer'
 import { useEffect } from 'react'
 import { triggerSFX } from './../../../lib/sfx-bus'
+import { translateDisplayLabel } from './../../../i18n/ui-strings'
+import { useLocaleStore } from './../../../store/use-locale'
 import { cn } from './../../../lib/utils'
 import useEditor, { type CatalogCategory } from './../../../store/use-editor'
 import { resolveAssetSnapTarget, SnapTargetBadge } from '../snap-target-badge'
@@ -31,6 +33,7 @@ export function ItemCatalog({
   /** Rendered when there are no items to show. Replaces the empty grid. */
   emptyState?: React.ReactNode
 }) {
+  const locale = useLocaleStore((s) => s.locale)
   const selectedItem = useEditor((state) => state.selectedItem)
   const setSelectedItem = useEditor((state) => state.setSelectedItem)
   const setMode = useEditor((state) => state.setMode)
@@ -66,6 +69,7 @@ export function ItemCatalog({
       {filteredItems.map((item, index) => {
         const isSelected = selectedItem?.src === item?.src
         const snapTarget = resolveAssetSnapTarget(item?.attachTo)
+        const displayName = translateDisplayLabel(locale, item.name)
         return (
           <button
             className={cn(
@@ -88,7 +92,7 @@ export function ItemCatalog({
           >
             <div className="relative aspect-square w-full overflow-hidden rounded-lg">
               <img
-                alt={item.name}
+                alt={displayName}
                 className="h-full w-full object-cover"
                 loading="eager"
                 src={resolveCdnUrl(item.thumbnail) || ''}
@@ -98,7 +102,7 @@ export function ItemCatalog({
               )}
             </div>
             <span className="truncate px-0.5 text-left font-medium text-[11px] text-muted-foreground group-hover:text-foreground">
-              {item.name}
+              {displayName}
             </span>
           </button>
         )

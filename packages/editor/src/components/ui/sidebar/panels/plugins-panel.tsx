@@ -4,7 +4,9 @@ import { Icon } from '@iconify/react'
 import { type IconRef, useScene } from '@pascal-app/core'
 import { ChevronLeft, ChevronRight, ExternalLink, Puzzle } from 'lucide-react'
 import { lazy, type ReactNode, Suspense, useState, useSyncExternalStore } from 'react'
+import { translateUi } from '../../../../i18n/ui-strings'
 import { editorHostPanelRegistry } from '../../../../lib/plugin-panels'
+import { useLocaleStore } from '../../../../store/use-locale'
 import { Button } from '../../primitives/button'
 
 const PLUGIN_AUTHORING_URL =
@@ -33,6 +35,7 @@ function renderPluginIcon(ref: IconRef): ReactNode {
 }
 
 export function PluginsPanel() {
+  const locale = useLocaleStore((s) => s.locale)
   const [selectedPluginId, setSelectedPluginId] = useState<string | null>(null)
   const panels = useSyncExternalStore(
     editorHostPanelRegistry.subscribe,
@@ -67,7 +70,7 @@ export function PluginsPanel() {
             variant="ghost"
           >
             <ChevronLeft className="h-4 w-4" />
-            All plugins
+            {translateUi(locale, 'All plugins')}
           </Button>
 
           <div className="mt-5 flex items-start gap-4">
@@ -75,25 +78,35 @@ export function PluginsPanel() {
               {renderPluginIcon(panel.icon)}
             </div>
             <div className="min-w-0 pt-1">
-              <h2 className="font-semibold text-lg text-sidebar-foreground">{panel.label}</h2>
+              <h2 className="font-semibold text-lg text-sidebar-foreground">
+                {translateUi(locale, panel.label)}
+              </h2>
               <p className="text-sidebar-foreground/50 text-sm">
-                {installed ? 'Installed' : 'Not installed'}
+                {installed
+                  ? translateUi(locale, 'Installed')
+                  : translateUi(locale, 'Not installed')}
               </p>
             </div>
           </div>
 
           <p className="mt-5 text-sidebar-foreground/70 text-sm">
-            {panel.description ?? 'Adds a new tool panel to the editor.'}
+            {panel.description
+              ? translateUi(locale, panel.description)
+              : translateUi(locale, 'Adds a new tool panel to the editor.')}
           </p>
 
           <dl className="mt-6 divide-y divide-border/50 rounded-xl border border-border/60">
             <div className="p-3">
-              <dt className="text-sidebar-foreground/50 text-xs">Plugin ID</dt>
+              <dt className="text-sidebar-foreground/50 text-xs">
+                {translateUi(locale, 'Plugin ID')}
+              </dt>
               <dd className="mt-1 break-all text-sidebar-foreground text-sm">{pluginId}</dd>
             </div>
             {panel.creator && (
               <div className="p-3">
-                <dt className="text-sidebar-foreground/50 text-xs">Creator</dt>
+                <dt className="text-sidebar-foreground/50 text-xs">
+                  {translateUi(locale, 'Creator')}
+                </dt>
                 <dd className="mt-1 text-sm">
                   {panel.creator.url ? (
                     <a
@@ -113,7 +126,9 @@ export function PluginsPanel() {
             )}
             {panel.pluginUrl && (
               <div className="p-3">
-                <dt className="text-sidebar-foreground/50 text-xs">Plugin</dt>
+                <dt className="text-sidebar-foreground/50 text-xs">
+                  {translateUi(locale, 'Plugin')}
+                </dt>
                 <dd className="mt-1 text-sm">
                   <a
                     className="inline-flex items-center gap-1 text-sidebar-foreground underline-offset-4 hover:underline"
@@ -121,7 +136,7 @@ export function PluginsPanel() {
                     rel="noreferrer"
                     target="_blank"
                   >
-                    View plugin
+                    {translateUi(locale, 'View plugin')}
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 </dd>
@@ -140,7 +155,7 @@ export function PluginsPanel() {
             }}
             variant={installed ? 'outline' : 'default'}
           >
-            {installed ? 'Uninstall' : 'Install'}
+            {installed ? translateUi(locale, 'Uninstall') : translateUi(locale, 'Install')}
           </Button>
         </div>
 
@@ -151,7 +166,7 @@ export function PluginsPanel() {
             rel="noreferrer"
             target="_blank"
           >
-            Create a Pascal plugin
+            {translateUi(locale, 'Create a Pascal plugin')}
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
         </div>
@@ -162,9 +177,11 @@ export function PluginsPanel() {
   return (
     <div className="flex h-full flex-col overflow-y-auto p-4">
       <div className="mb-5">
-        <h2 className="font-semibold text-lg text-sidebar-foreground">Plugins</h2>
+        <h2 className="font-semibold text-lg text-sidebar-foreground">
+          {translateUi(locale, 'Plugins')}
+        </h2>
         <p className="mt-1 text-sidebar-foreground/60 text-sm">
-          Add focused tools and content to this project.
+          {translateUi(locale, 'Add focused tools and content to this project.')}
         </p>
       </div>
 
@@ -185,15 +202,21 @@ export function PluginsPanel() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <h3 className="font-medium text-sidebar-foreground">{panel.label}</h3>
+                      <h3 className="font-medium text-sidebar-foreground">
+                        {translateUi(locale, panel.label)}
+                      </h3>
                       <p className="text-sidebar-foreground/50 text-xs">
-                        {installed ? 'Installed' : 'Not installed'}
+                        {installed
+                          ? translateUi(locale, 'Installed')
+                          : translateUi(locale, 'Not installed')}
                       </p>
                     </div>
                     <ChevronRight className="h-4 w-4 shrink-0 text-sidebar-foreground/50" />
                   </div>
                   <p className="mt-2 text-sidebar-foreground/60 text-sm">
-                    {panel.description ?? 'Adds a new tool panel to the editor.'}
+                    {panel.description
+                      ? translateUi(locale, panel.description)
+                      : translateUi(locale, 'Adds a new tool panel to the editor.')}
                   </p>
                 </div>
               </div>

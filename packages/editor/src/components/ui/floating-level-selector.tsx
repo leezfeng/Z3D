@@ -43,7 +43,10 @@ import {
   buildLevelDuplicateCreateOps,
   type LevelDuplicatePreset,
 } from '../../lib/level-duplication'
-import { getDefaultLevelName, getLevelDisplayName } from '@pascal-app/core'
+import { getDefaultLevelName } from '@pascal-app/core'
+import { getLocalizedLevelDisplayName } from '../../i18n/level-display'
+import { translateUi } from '../../i18n/ui-strings'
+import { useLocaleStore } from '../../store/use-locale'
 import { deleteLevelWithFallbackSelection } from '../../lib/level-selection'
 import { useLinearDisplay } from '../../lib/use-linear-display'
 import { cn } from '../../lib/utils'
@@ -145,7 +148,9 @@ function LevelRow({
   const [duplicateDialogOpen, setDuplicateDialogOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const updateNode = useScene((s) => s.updateNode)
+  const locale = useLocaleStore((s) => s.locale)
   const { isImperial, toDisplay, displayUnit } = useLinearDisplay('m', 2)
+  const levelDisplayName = getLocalizedLevelDisplayName(locale, level)
 
   const storeyHeight = getStoredLevelHeight(level)
   // toFixed(2) + strip one trailing zero: "2.50" → "2.5", "2.75" stays.
@@ -185,7 +190,7 @@ function LevelRow({
         >
           <button
             {...dragHandleProps}
-            aria-label={`Reorder ${getLevelDisplayName(level)}`}
+            aria-label={translateUi(locale, `Reorder ${levelDisplayName}`)}
             className={cn(
               'ml-0.5 flex h-6 w-4 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/35 opacity-0 transition-colors hover:bg-white/5 hover:text-foreground focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary/50 group-hover/level:opacity-100',
               isDragging && 'cursor-grabbing opacity-100',
@@ -195,7 +200,7 @@ function LevelRow({
               dragHandleProps?.onClick?.(e)
             }}
             ref={dragHandleRef}
-            title="Drag to reorder"
+            title={translateUi(locale, 'Drag to reorder')}
             type="button"
           >
             <GripVertical className="h-3.5 w-3.5" />
@@ -208,10 +213,10 @@ function LevelRow({
               e.stopPropagation()
               setIsEditing(true)
             }}
-            title={getLevelDisplayName(level)}
+            title={levelDisplayName}
             type="button"
           >
-            <span className="truncate">{getLevelDisplayName(level)}</span>
+            <span className="truncate">{levelDisplayName}</span>
           </button>
 
           {/* Storey height badge — opens the height popover */}
@@ -220,7 +225,7 @@ function LevelRow({
               <button
                 className="mr-0.5 shrink-0 whitespace-nowrap rounded px-1 py-0.5 font-mono text-[10px] text-muted-foreground/50 tabular-nums transition-colors hover:bg-white/5 hover:text-foreground"
                 onClick={(e) => e.stopPropagation()}
-                title="Level height"
+                title={translateUi(locale, 'Level height')}
                 type="button"
               >
                 {storeyHeightLabel}
@@ -234,7 +239,7 @@ function LevelRow({
               sideOffset={8}
             >
               <SliderControl
-                label="Level height"
+                label={translateUi(locale, 'Level height')}
                 max={6}
                 min={1}
                 onChange={(v) => updateNode(level.id, { height: v })}
@@ -277,7 +282,7 @@ function LevelRow({
                 type="button"
               >
                 <Copy className="h-3 w-3" />
-                Duplicate level
+                {translateUi(locale, 'Duplicate level')}
               </button>
               <button
                 className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-muted-foreground text-xs transition-colors hover:bg-white/10 hover:text-foreground"
@@ -288,7 +293,7 @@ function LevelRow({
                 type="button"
               >
                 <Copy className="h-3 w-3" />
-                Duplicate with options...
+                {translateUi(locale, 'Duplicate with options...')}
               </button>
               {onPaste && (
                 <button
@@ -300,7 +305,7 @@ function LevelRow({
                   type="button"
                 >
                   <ClipboardPaste className="h-3 w-3" />
-                  Paste copied selection
+                  {translateUi(locale, 'Paste copied selection')}
                 </button>
               )}
               <button
@@ -312,7 +317,7 @@ function LevelRow({
                 type="button"
               >
                 <Trash2 className="h-3 w-3" />
-                Delete level
+                {translateUi(locale, 'Delete level')}
               </button>
             </PopoverContent>
           </Popover>
@@ -384,6 +389,7 @@ function SortableLevelRow({
 // ── Main component ──────────────────────────────────────────────────────────
 
 export function FloatingLevelSelector() {
+  const locale = useLocaleStore((s) => s.locale)
   const selectedBuildingId = useViewer((s) => s.selection.buildingId)
   const levelId = useViewer((s) => s.selection.levelId)
   const setSelection = useViewer((s) => s.setSelection)
@@ -573,7 +579,7 @@ export function FloatingLevelSelector() {
             <button
               className={cn(addButtonClass, 'top-0 -translate-y-1/2')}
               onClick={handleAddAbove}
-              title="Add level above"
+              title={translateUi(locale, 'Add level above')}
               type="button"
             >
               <Plus className="h-2.5 w-2.5" />
@@ -585,7 +591,7 @@ export function FloatingLevelSelector() {
             <button
               className={cn(addButtonClass, 'bottom-0 translate-y-1/2')}
               onClick={handleAddBelow}
-              title="Add level below"
+              title={translateUi(locale, 'Add level below')}
               type="button"
             >
               <Plus className="h-2.5 w-2.5" />
@@ -628,7 +634,7 @@ export function FloatingLevelSelector() {
                         <button
                           className={cn(addButtonClass, 'bottom-0 translate-y-1/2')}
                           onClick={() => handleInsertBetween(sortedIndex - 1)}
-                          title="Insert level here"
+                          title={translateUi(locale, 'Insert level here')}
                           type="button"
                         >
                           <Plus className="h-2.5 w-2.5" />
@@ -647,11 +653,13 @@ export function FloatingLevelSelector() {
       <Dialog onOpenChange={(open) => !open && setDeletingLevel(null)} open={!!deletingLevel}>
         <DialogContent showCloseButton={false}>
           <DialogHeader>
-            <DialogTitle>Delete level</DialogTitle>
+            <DialogTitle>{translateUi(locale, 'Delete level')}</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete{' '}
-              <strong>{deletingLevel ? getLevelDisplayName(deletingLevel) : ''}</strong>? All
-              walls, floors, and objects on this level will be permanently removed.
+              {translateUi(locale, 'Are you sure you want to delete')}{' '}
+              <strong>
+                {deletingLevel ? getLocalizedLevelDisplayName(locale, deletingLevel) : ''}
+              </strong>
+              ? {translateUi(locale, 'All walls, floors, and objects on this level will be permanently removed.')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -660,14 +668,14 @@ export function FloatingLevelSelector() {
               onClick={() => setDeletingLevel(null)}
               type="button"
             >
-              Cancel
+              {translateUi(locale, 'Cancel')}
             </button>
             <button
               className="rounded-full bg-red-600 px-4 py-2 text-sm text-white transition-colors hover:bg-red-700"
               onClick={handleConfirmDelete}
               type="button"
             >
-              Delete
+              {translateUi(locale, 'Delete')}
             </button>
           </DialogFooter>
         </DialogContent>
