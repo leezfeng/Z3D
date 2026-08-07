@@ -119,8 +119,22 @@ class AlignmentSafeKTX2Loader extends KTX2Loader {
  * from the viewer root the moment the renderer is ready (even when no GLB is in
  * the scene, so catalog `.ktx2` finishes still load).
  */
+function resolveKtx2TranscoderPath(): string {
+  const cdn = process.env.NEXT_PUBLIC_ASSETS_CDN_URL ?? ''
+  // Desktop / local: Basis WASM lives under `/basis/` on the same origin (or local CDN).
+  if (
+    !cdn ||
+    cdn.startsWith('http://127.0.0.1') ||
+    cdn.startsWith('http://localhost')
+  ) {
+    const base = !cdn ? '' : cdn.replace(/\/$/, '')
+    return `${base}/basis/`
+  }
+  return 'https://cdn.jsdelivr.net/gh/pmndrs/drei-assets@master/basis/'
+}
+
 export const ktx2Loader = new AlignmentSafeKTX2Loader()
-ktx2Loader.setTranscoderPath('https://cdn.jsdelivr.net/gh/pmndrs/drei-assets@master/basis/')
+ktx2Loader.setTranscoderPath(resolveKtx2TranscoderPath())
 
 const configuredRenderers = new WeakSet<object>()
 const warnedRenderers = new WeakSet<object>()

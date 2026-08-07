@@ -1,0 +1,27 @@
+[package]
+name = "z3d"
+version = "0.1.0"
+description = "Z3D Windows desktop editor"
+authors = ["Z3D"]
+edition = "2021"
+
+[lib]
+name = "z3d_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "z3d"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

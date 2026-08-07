@@ -1,6 +1,15 @@
 import { loadAssetUrl } from '@pascal-app/core'
 
-export const ASSETS_CDN_URL = process.env.NEXT_PUBLIC_ASSETS_CDN_URL || 'https://editor.pascal.app'
+/**
+ * CDN origin for relative asset paths (`/items/...`, `/material/...`).
+ * Empty string = same-origin (desktop Tauri / standalone with assets in `public/`).
+ * Defaults to the public Pascal CDN when the env var is unset.
+ */
+export const ASSETS_CDN_URL = (() => {
+  const raw = process.env.NEXT_PUBLIC_ASSETS_CDN_URL
+  if (raw === undefined) return 'https://editor.pascal.app'
+  return raw.replace(/\/$/, '')
+})()
 
 /**
  * Resolves an asset URL to the appropriate format:
@@ -22,7 +31,7 @@ export async function resolveAssetUrl(url: string | undefined | null): Promise<s
     return loadAssetUrl(url)
   }
 
-  // Absolute or relative path - prepend CDN URL
+  // Absolute or relative path - prepend CDN URL (empty CDN = same-origin)
   const normalizedPath = url.startsWith('/') ? url : `/${url}`
   return `${ASSETS_CDN_URL}${normalizedPath}`
 }
@@ -45,7 +54,7 @@ export function resolveCdnUrl(url: string | undefined | null): string | null {
     return null
   }
 
-  // Absolute or relative path - prepend CDN URL
+  // Absolute or relative path - prepend CDN URL (empty CDN = same-origin)
   const normalizedPath = url.startsWith('/') ? url : `/${url}`
   return `${ASSETS_CDN_URL}${normalizedPath}`
 }

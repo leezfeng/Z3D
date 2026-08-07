@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "dotenv -e ../../.env -e ../../.env.local -- next dev --port 8302 --webpack",
-    "build": "dotenv -e ../../.env -e ../../.env.local -- next build",
+    "build": "dotenv -e ../../.env -e ../../.env.local -- next build --webpack",
     "start": "next start",
     "lint": "biome lint",
     "check-types": "next typegen && tsgo --noEmit"

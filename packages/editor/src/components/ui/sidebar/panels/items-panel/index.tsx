@@ -10,8 +10,8 @@ import { cn } from '../../../../../lib/utils'
 import type { CatalogCategory } from '../../../../../store/use-editor'
 import useEditor from '../../../../../store/use-editor'
 import { furnishTools } from '../../../action-menu/furnish-tools'
-import { CATALOG_ITEMS } from '../../../item-catalog/catalog-items'
 import { ItemCatalog } from '../../../item-catalog/item-catalog'
+import { useCatalogItems } from '../../../item-catalog/use-catalog-items'
 import { type FunctionTreeNode, FunctionTreePanel } from './function-tree-panel'
 
 const PLACEMENT_TAGS = new Set(['floor', 'wall', 'ceiling', 'countertop'])
@@ -118,6 +118,7 @@ function LegacyItemsPanel({
     showSourceFilter ? 'library' : null,
   )
   const [search, setSearch] = useState('')
+  const { items: catalogItems } = useCatalogItems()
   const isServerSearch = onSearchChange !== undefined
   // True when server search is active but results haven't come back yet
   const isSearchPending = isServerSearch && search.length > 0 && searchResults === null
@@ -142,7 +143,7 @@ function LegacyItemsPanel({
   }
 
   // Compute tags for the current category (for filter chips)
-  const baseItems = items ?? CATALOG_ITEMS
+  const baseItems = items ?? catalogItems
   // Apply the Library/Community/Mine filter before any category/tag work.
   // Items that don't carry a source field (e.g. seeded built-in catalog
   // entries from `CATALOG_ITEMS`) fall under "library".

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ideation: Z3D Windows 桌面版</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --border: #2d3a4f;
+      --text: #e6edf3;
+      --muted: #8b9cb3;
+      --accent: #3d8bfd;
+      --accent-dim: #1f3d6e;
+      --success: #3fb950;
+      --warn: #d29922;
+      --danger: #f85149;
+      --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+      --mono: "Cascadia Code", "Consolas", monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+    header.doc-meta {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    header.doc-meta h1 { font-size: 1.75rem; font-weight: 600; margin-bottom: 0.75rem; }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 0.5rem 1.5rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .meta-grid strong { color: var(--text); font-weight: 500; }
+    nav.jump-list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 2rem;
+    }
+    nav.jump-list h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 0.5rem; }
+    nav.jump-list ol { padding-left: 1.25rem; }
+    nav.jump-list a { color: var(--accent); text-decoration: none; }
+    nav.jump-list a:hover { text-decoration: underline; }
+    section { margin-bottom: 2.5rem; }
+    h2 { font-size: 1.35rem; margin-bottom: 1rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
+    h3 { font-size: 1.1rem; margin: 1.5rem 0 0.75rem; }
+    p, li { margin-bottom: 0.6rem; }
+    ul, ol { padding-left: 1.35rem; }
+    .idea-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+    .idea-card.recommended { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim); }
+    .idea-card h3 { margin-top: 0; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+    .badge.rec { background: #1a3d2e; color: var(--success); }
+    .field { margin: 0.5rem 0; font-size: 0.95rem; }
+    .field-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    .complexity-low { color: var(--success); }
+    .complexity-med { color: var(--warn); }
+    .complexity-high { color: var(--danger); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+    }
+    th { background: var(--surface); color: var(--muted); font-weight: 500; }
+    code, .path { font-family: var(--mono); font-size: 0.85em; background: #0d1117; padding: 0.1em 0.35em; border-radius: 3px; }
+    .diagram {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 1rem 0;
+      overflow-x: auto;
+    }
+    .diagram svg { display: block; margin: 0 auto; max-width: 100%; }
+    .phase-table td:first-child { font-weight: 600; white-space: nowrap; }
+    footer.composition-signal {
+      margin-top: 3rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .callout {
+      border-left: 3px solid var(--accent);
+      padding: 0.75rem 1rem;
+      background: var(--accent-dim);
+      border-radius: 0 6px 6px 0;
+      margin: 1rem 0;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+
+<header class="doc-meta">
+  <h1>Ideation: Z3D Windows 桌面版</h1>
+  <div class="meta-grid">
+    <div><strong>日期</strong> 2026-08-07</div>
+    <div><strong>主题</strong> z3d-windows-desktop</div>
+    <div><strong>焦点</strong> .exe 安装包、布局与 Web 一致、运行时少刷盘、暂不做登录与官网</div>
+    <div><strong>模式</strong> repo-grounded（本仓库 Z3D）</div>
+  </div>
+</header>
+
+<nav class="jump-list" aria-label="候选方向导航">
+  <h2>Ranked Ideas 跳转</h2>
+  <ol>
+    <li><a href="#idea-1">Tauri 2 + Next 生产构建 + 本地资产包（推荐）</a></li>
+    <li><a href="#idea-2">Electron 全量 Chromium 壳</a></li>
+    <li><a href="#idea-3">PWA / WebView2 轻壳 + 远程 URL</a></li>
+    <li><a href="#idea-4">Vite 重写前端、弃用 Next</a></li>
+    <li><a href="#idea-5">仅生产模式脚本、不做安装包</a></li>
+    <li><a href="#idea-6">Tauri + 纯 Rust 场景后端、去掉 Node sidecar</a></li>
+  </ol>
+</nav>
+
+<section id="grounding">
+  <h2>Grounding Context（代码库现状）</h2>
+  <p>Z3D 是 pascalorg/editor 的 Fork：Turborepo + Next.js 16（<code>apps/editor</code>，端口 8302）+ WebGPU 3D 编辑器。分层清晰：<code>packages/core</code>（纯逻辑）、<code>packages/viewer</code>（画布）、<code>packages/editor</code>（UI）、<code>apps/editor</code>（组合层）。</p>
+
+  <h3>与桌面化直接相关的现状</h3>
+  <ul>
+    <li><strong>无桌面壳</strong>：仓库内无 Tauri/Electron 配置；仅有 UI「desktop layout」文案，非原生桌面。</li>
+    <li><strong>资产强依赖网络</strong>：相对路径经 <code>NEXT_PUBLIC_ASSETS_CDN_URL</code> 解析（默认 <code>https://editor.pascal.app</code>，见 <code>packages/viewer/src/lib/asset-url.ts</code>）；物品目录大量硬编码 Supabase Storage URL；KTX2 Basis WASM 来自 jsDelivr（<code>ktx2-loader.ts</code> L123）。</li>
+    <li><strong>场景持久化已 local-first</strong>：MCP SQLite 默认 <code>~/.pascal/data/pascal.db</code>（<code>packages/mcp/src/storage/index.ts</code>），经 Next API 路由暴露；独立编辑器入口 <code>projectId="local-editor"</code>，<strong>无用户登录</strong>。</li>
+    <li><strong>刷盘根因已文档化</strong>：<code>docs/磁盘占用问题.md</code> 指出 dev 时 <code>node_modules</code>（~2GB）+ <code>.next</code>（1～2GB）+ 多包 <code>dist</code> watch；已做 dev 内存 Webpack 缓存（<code>next.config.ts</code> L53–58）与 <code>clean:cache:win</code>。</li>
+    <li><strong>本地 public 资产约 78MB</strong>（audios/items/material/hdri），不足以覆盖完整目录 GLB。</li>
+  </ul>
+
+  <div class="callout">
+    <strong>关键结论：</strong>「疯狂刷盘」主要来自 <em>开发模式</em>（<code>bun dev</code> + turbo watch），不是最终用户运行 .exe 时的常态。桌面版必须走<strong>生产构建 + 安装期打包资产</strong>，禁止让用户日常跑 dev。
+  </div>
+</section>
+
+<section id="axes">
+  <h2>Topic Axes（正交分解）</h2>
+  <ol>
+    <li><strong>壳与分发</strong> — 如何产出可官网下载的 .exe/.msi，且 WebView 布局与 Web 一致</li>
+    <li><strong>运行时磁盘 I/O</strong> — 冷启动与编辑会话中写入量、缓存策略</li>
+    <li><strong>资产离线化</strong> — CDN / Supabase / jsDelivr → 安装目录内静态资源</li>
+    <li><strong>后端与场景 API</strong> — Next API + SQLite 在桌面环境中的承载方式</li>
+    <li><strong>工程分期</strong> — 在不做登录、不做官网前提下，最小可交付路径</li>
+  </ol>
+</section>
+
+<section id="ranked-ideas">
+  <h2>Ranked Ideas</h2>
+
+  <article class="idea-card recommended" id="idea-1">
+    <h3><span class="badge rec">推荐 #1</span> Tauri 2 + Next.js Standalone 生产构建 + 本地资产包</h3>
+
+    <div class="diagram" aria-label="推荐架构示意">
+      <svg viewBox="0 0 720 280" width="720" height="280" xmlns="http://www.w3.org/2000/svg">
+        <rect x="10" y="10" width="700" height="260" rx="8" fill="#1a2332" stroke="#2d3a4f"/>
+        <text x="360" y="38" text-anchor="middle" fill="#8b9cb3" font-size="13" font-family="Segoe UI,sans-serif">Z3D.exe（Tauri 2 + WebView2）</text>
+        <rect x="30" y="55" width="200" height="70" rx="6" fill="#0d1117" stroke="#3d8bfd"/>
+        <text x="130" y="85" text-anchor="middle" fill="#e6edf3" font-size="12" font-family="Segoe UI,sans-serif">WebView</text>
+        <text x="130" y="105" text-anchor="middle" fill="#8b9cb3" font-size="10" font-family="Segoe UI,sans-serif">同一套 React/Next UI</text>
+        <rect x="260" y="55" width="200" height="70" rx="6" fill="#0d1117" stroke="#3fb950"/>
+        <text x="360" y="85" text-anchor="middle" fill="#e6edf3" font-size="12" font-family="Segoe UI,sans-serif">Node Sidecar</text>
+        <text x="360" y="105" text-anchor="middle" fill="#8b9cb3" font-size="10" font-family="Segoe UI,sans-serif">next start / standalone</text>
+        <rect x="490" y="55" width="200" height="70" rx="6" fill="#0d1117" stroke="#d29922"/>
+        <text x="590" y="85" text-anchor="middle" fill="#e6edf3" font-size="12" font-family="Segoe UI,sans-serif">静态资源服务</text>
+        <text x="590" y="105" text-anchor="middle" fill="#8b9cb3" font-size="10" font-family="Segoe UI,sans-serif">安装目录 /assets</text>
+        <path d="M 130 125 L 130 160 L 590 160 L 590 125" fill="none" stroke="#2d3a4f" stroke-width="1.5"/>
+        <rect x="30" y="175" width="660" height="75" rx="6" fill="#0d1117" stroke="#2d3a4f"/>
+        <text x="360" y="200" text-anchor="middle" fill="#e6edf3" font-size="11" font-family="Segoe UI,sans-serif">安装目录：app bundle + public 镜像 + basis WASM + 可选完整物品 GLB</text>
+        <text x="360" y="220" text-anchor="middle" fill="#8b9cb3" font-size="10" font-family="Segoe UI,sans-serif">SQLite：%APPDATA%/Z3D/pascal.db（复用现有 SceneStore）</text>
+        <text x="360" y="238" text-anchor="middle" fill="#8b9cb3" font-size="10" font-family="Segoe UI,sans-serif">分发：NSIS 或 MSI → 官网日后挂下载链即可</text>
+      </svg>
+    </div>
+
+    <div class="field"><div class="field-label">Description</div>
+      用 <strong>Tauri 2</strong> 包装已构建的 Next.js 应用：安装包内含 standalone 服务端（或 sidecar 启动 <code>node server.js</code>）、本地静态资产目录、Basis transcoder。WebView 加载 <code>http://127.0.0.1:&lt;port&gt;</code>，UI 与 Web 端同一套代码，无需重写 React 层。构建产物通过 <code>cargo tauri build</code> 生成 <strong>.exe + NSIS/MSI 安装程序</strong>，满足「官网可下载安装包」的未来需求（官网本身本期不做）。
+    </div>
+
+    <div class="field"><div class="field-label">Axis</div>壳与分发 · 运行时磁盘 I/O · 资产离线化 · 后端 · 工程分期（全覆盖）</div>
+
+    <div class="field"><div class="field-label">Basis</div>
+      <code>direct:</code> <code>asset-url.ts</code> 已支持 <code>NEXT_PUBLIC_ASSETS_CDN_URL</code> 指向本地；<code>ktx2Loader.setTranscoderPath()</code> 可改本地路径；MCP SQLite 已默认用户目录；<code>docs/磁盘占用问题.md</code> 明确 dev 刷盘 ≠ 生产运行时。<br>
+      <code>external:</code> Tauri 2 用系统 WebView2，安装包远小于 Electron；Rust 侧可做异步 I/O，避免阻塞 UI（Tauri 生产实践）。
+    </div>
+
+    <div class="field"><div class="field-label">Rationale</div>
+      在<strong>不重写</strong> <code>viewer</code>/<code>editor</code> 的前提下，唯一同时满足：.exe 安装包、布局一致、离线资产、可控刷盘、无登录的路径。生产模式下无 Webpack watch、无 turbo 全仓编译，运行时写入主要来自 SQLite 与可选日志，可验收「冷启动 60s 写入 &lt; 200MB」类指标。
+    </div>
+
+    <h3>推荐分期实施方案（详情）</h3>
+    <table class="phase-table">
+      <thead>
+        <tr><th>阶段</th><th>目标</th><th>主要工作</th><th>验收</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>M1</td>
+          <td>生产构建 + 浏览器验收</td>
+          <td>
+            <ul>
+              <li><code>next.config</code> 增加 <code>output: 'standalone'</code></li>
+              <li>根脚本 <code>build:desktop:app</code>：turbo build → standalone 整理</li>
+              <li><code>.env.desktop</code>：<code>NEXT_PUBLIC_ASSETS_CDN_URL=http://127.0.0.1:9xxx</code></li>
+              <li>镜像脚本：public + 必要 CDN 物品/manifest → <code>resources/assets</code></li>
+              <li>本地静态服务 + <code>next start</code> 联调</li>
+            </ul>
+          </td>
+          <td>Chrome 打开生产构建，编辑/保存场景，任务管理器观察磁盘写入显著低于 <code>bun dev</code></td>
+        </tr>
+        <tr>
+          <td>M2</td>
+          <td>Tauri 壳 + 安装包</td>
+          <td>
+            <ul>
+              <li>初始化 <code>src-tauri/</code>：WebView 指向 loopback</li>
+              <li>打包 standalone + node 运行时（或系统 Node 依赖声明）</li>
+              <li>Rust 内嵌轻量 assets 静态服务或 Tauri <code>asset</code> 协议</li>
+              <li><code>ktx2</code> / catalog 改为桌面 catalog（懒加载 + 本地 URL）</li>
+              <li><code>tauri build</code> → NSIS/MSI</li>
+            </ul>
+          </td>
+          <td>双击安装后得到 <code>Z3D.exe</code>；布局与 Web 一致；断网可用核心编辑；安装包可拷贝分发</td>
+        </tr>
+        <tr>
+          <td>M3（可选）</td>
+          <td>刷盘与体积优化</td>
+          <td>
+            <ul>
+              <li>SQLite WAL 与批量写入策略</li>
+              <li>场景自动保存 debounce</li>
+              <li>安装包按需分包（基础包 + 可选物品包）</li>
+            </ul>
+          </td>
+          <td>冷启动 60s 磁盘写入 &lt; 200MB；安装目录体积有上限说明</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>磁盘 I/O 策略（针对 1.1）</h3>
+    <table>
+      <thead><tr><th>来源</th><th>dev 现状</th><th>桌面生产策略</th></tr></thead>
+      <tbody>
+        <tr><td>Webpack / turbo watch</td><td>高频写 <code>.next</code>、<code>dist</code></td><td><strong>不运行</strong>；仅 CI/开发者构建一次</td></tr>
+        <tr><td>浏览器缓存 / IndexedDB</td><td>可能增长</td><td>WebView2 用户数据目录可控；优先文件系统 + SQLite，少依赖 IndexedDB 大对象</td></tr>
+        <tr><td>远程资产下载</td><td>首次拉 Supabase/jsDelivr</td><td>安装期打入 <code>resources</code>；运行时只读</td></tr>
+        <tr><td>场景保存</td><td>SQLite 写入</td><td>保持现有 Store；debounce + WAL（已有则沿用）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>明确不做（本期）</h3>
+    <ul>
+      <li>用户登录 / 注册 / Better Auth 接入</li>
+      <li>官网、下载页、自动更新服务器（安装包可先手动分发）</li>
+      <li>让用户安装后仍跑 <code>bun dev</code></li>
+    </ul>
+
+    <div class="field"><div class="field-label">Downsides</div>
+      需要 Rust 工具链；首次打通 standalone + sidecar 路径有集成成本；完整物品库打进安装包会显著增大体积（需 manifest 裁剪或可选 DLC 包）。
+    </div>
+    <div class="field"><div class="field-label">Confidence</div> 82%</div>
+    <div class="field"><div class="field-label">Complexity</div> <span class="complexity-med">Medium</span>（分期后 M1 中、M2 中高）</div>
+  </article>
+
+  <article class="idea-card" id="idea-2">
+    <h3><span class="badge">#2</span> Electron 全量 Chromium 壳</h3>
+    <div class="field"><div class="field-label">Description</div>用 Electron 打包同一 Next standalone，内置 Chromium + Node。</div>
+    <div class="field"><div class="field-label">Axis</div>壳与分发</div>
+    <div class="field"><div class="field-label">Basis</div><code>external:</code> Electron 生态成熟，Next 集成案例多。</div>
+    <div class="field"><div class="field-label">Rationale</div>实现路径直观，但安装包常 150MB+，内存占用高，与「轻量桌面工具」不符。</div>
+    <div class="field"><div class="field-label">Downsides</div>体积大、空闲内存高、更新包笨重；Windows 上不如 WebView2 原生。</div>
+    <div class="field"><div class="field-label">Confidence</div> 70%（能做但不优）</div>
+    <div class="field"><div class="field-label">Complexity</div> <span class="complexity-med">Medium</span></div>
+  </article>
+
+  <article class="idea-card" id="idea-3">
+    <h3><span class="badge">#3</span> PWA / 最小 WebView2 壳 + 远程生产 URL</h3>
+    <div class="field"><div class="field-label">Description</div>仅包装浏览器打开 <code>https://your-deployed-app</code>，或 PWA install。</div>
+    <div class="field"><div class="field-label">Axis</div>壳与分发 · 资产离线化</div>
+    <div class="field"><div class="field-label">Basis</div><code>direct:</code> 当前 catalog 依赖 Supabase 与 editor.pascal.app CDN。</div>
+    <div class="field"><div class="field-label">Rationale</div>开发极快，但离线差、磁盘行为不可控、不符合「安装包内含应用」预期。</div>
+    <div class="field"><div class="field-label">Downsides</div>断网不可用；缓存策略由浏览器决定；非真正本地 .exe 产品形态。</div>
+    <div class="field"><div class="field-label">Confidence</div> 40%</div>
+    <div class="field"><div class="field-label">Complexity</div> <span class="complexity-low">Low</span></div>
+  </article>
+
+  <article class="idea-card" id="idea-4">
+    <h3><span class="badge">#4</span> Vite SPA 重写、弃用 Next</h3>
+    <div class="field"><div class="field-label">Description</div>将 <code>apps/editor</code> 迁为 Vite + React Router，API 改 Tauri command。</div>
+    <div class="field"><div class="field-label">Axis</div>后端 · 工程分期</div>
+    <div class="field"><div class="field-label">Basis</div><code>direct:</code> AGENTS.md 强调分层，viewer/editor 可嵌入。</div>
+    <div class="field"><div class="field-label">Rationale</div>长期可减 Node 依赖，但等于 fork 应用层，与上游同步成本极高。</div>
+    <div class="field"><div class="field-label">Downsides</div>工期数月级；重复实现 scene API/SSE；违背最小改动原则。</div>
+    <div class="field"><div class="field-label">Confidence</div> 55%（长期可行，短期不划算）</div>
+    <div class="field"><div class="field-label">Complexity</div> <span class="complexity-high">High</span></div>
+  </article>
+
+  <article class="idea-card" id="idea-5">
+    <h3><span class="badge">#5</span> 仅提供「生产模式」PowerShell 启动器、不做安装包</h3>
+    <div class="field"><div class="field-label">Description</div><code>run-desktop-prod.ps1</code> 构建并启动，用户自行解压运行。</div>
+    <div class="field"><div class="field-label">Axis</div>壳与分发 · 工程分期</div>
+    <div class="field"><div class="field-label">Basis</div><code>reasoned:</code> 可降低 M2 前验证成本。</div>
+    <div class="field"><div class="field-label">Rationale</div>适合内部测试，不满足用户明确的 .exe / 官网安装包目标。</div>
+    <div class="field"><div class="field-label">Downsides</div>无安装体验；用户误跑 dev；非产品交付形态。</div>
+    <div class="field"><div class="field-label">Confidence</div> 90%（作为 M1 子步骤，非终态）</div>
+    <div class="field"><div class="field-label">Complexity</div> <span class="complexity-low">Low</span></div>
+  </article>
+
+  <article class="idea-card" id="idea-6">
+    <h3><span class="badge">#6</span> Tauri + 纯 Rust 场景后端（去掉 Node sidecar）</h3>
+    <div class="field"><div class="field-label">Description</div>Next 仅静态导出或极薄壳；场景 CRUD 全部走 <code>tauri-plugin-sql</code> + Rust。</div>
+    <div class="field"><div class="field-label">Axis</div>后端 · 运行时磁盘 I/O</div>
+    <div class="field"><div class="field-label">Basis</div><code>direct:</code> SQLite SceneStore 逻辑在 <code>packages/mcp</code>；<code>external:</code> Tauri SQL 插件适合本地持久化。</div>
+    <div class="field"><div class="field-label">Rationale</div>运行时无 Node 进程，磁盘与内存更干净；但需复刻或桥接全部 <code>api/scenes</code> 与 SSE。</div>
+    <div class="field"><div class="field-label">Downsides</div>工作量大；与 Next server actions 路径冲突；适合 M3+ 优化而非首发。</div>
+    <div class="field"><div class="field-label">Confidence</div> 65%</div>
+    <div class="field"><div class="field-label">Complexity</div> <span class="complexity-high">High</span></div>
+  </article>
+</section>
+
+<section id="rejections">
+  <h2>Rejection Summary</h2>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Idea</th><th>Reason Rejected</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td>继续优化 dev 模式刷盘当作桌面方案</td><td>不产出 .exe；终端用户不应跑 dev</td></tr>
+      <tr><td>2</td><td>MSIX + 商店分发</td><td>用户要官网下载安装包即可，商店非本期</td></tr>
+      <tr><td>3</td><td>登录同步云场景</td><td>用户明确暂不做登录注册</td></tr>
+      <tr><td>4</td><td>CEF 自绘窗口</td><td>维护成本高于 Tauri/Electron，无收益</td></tr>
+      <tr><td>5</td><td>仅用 IndexedDB 替代所有文件</td><td>大 GLB 与桌面文件导出体验差；与现有 SQLite 方向重复</td></tr>
+      <tr><td>6</td><td>Electron 作为首选</td><td>体积与内存劣于 WebView2 + Tauri，除非团队零 Rust 经验且极赶工</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer class="composition-signal">
+  Composed 2026-08-07 by ce-ideate from 用户焦点：Z3D Windows 桌面版（.exe、少刷盘、布局同 Web、无登录无官网）
+</footer>
+
+</body>
+</html>

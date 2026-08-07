@@ -32,6 +32,12 @@ out/
 build
 dist
 *.tsbuildinfo
+resources/assets/
+src-tauri/target/
+src-tauri/resources/bin/
+src-tauri/resources/z3d-app/
+src-tauri/resources/assets/
+src-tauri/resources/serve-assets.mjs
 
 
 # Debug

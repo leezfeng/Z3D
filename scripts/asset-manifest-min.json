@@ -1,0 +1,5 @@
+{
+  "publicDirs": ["items", "material", "hdri"],
+  "basisSource": "https://cdn.jsdelivr.net/gh/pmndrs/drei-assets@master/basis",
+  "basisFiles": ["basis_transcoder.js", "basis_transcoder.wasm"]
+}

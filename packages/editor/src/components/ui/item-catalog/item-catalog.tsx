@@ -9,7 +9,8 @@ import { useLocaleStore } from './../../../store/use-locale'
 import { cn } from './../../../lib/utils'
 import useEditor, { type CatalogCategory } from './../../../store/use-editor'
 import { resolveAssetSnapTarget, SnapTargetBadge } from '../snap-target-badge'
-import { CATALOG_ITEMS, type CatalogItem } from './catalog-items'
+import { type CatalogItem } from './catalog-items'
+import { useCatalogItems } from './use-catalog-items'
 
 export function ItemCatalog({
   category,
@@ -34,12 +35,17 @@ export function ItemCatalog({
   emptyState?: React.ReactNode
 }) {
   const locale = useLocaleStore((s) => s.locale)
+  const { items: catalogItems, ready: catalogReady } = useCatalogItems()
   const selectedItem = useEditor((state) => state.selectedItem)
   const setSelectedItem = useEditor((state) => state.setSelectedItem)
   const setMode = useEditor((state) => state.setMode)
   const setTool = useEditor((state) => state.setTool)
 
-  const sourceItems: CatalogItem[] = itemsOverride ?? CATALOG_ITEMS
+  if (!catalogReady && !itemsOverride && !overrideItems) {
+    return null
+  }
+
+  const sourceItems: CatalogItem[] = itemsOverride ?? catalogItems
   // Server-provided results bypass all local filtering; otherwise filter by category/search/tags
   const filteredItems: CatalogItem[] =
     overrideItems ??
