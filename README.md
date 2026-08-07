@@ -57,7 +57,7 @@ editor/
 |-------|---------|---------------|
 | `useScene` | `@pascal-app/core` | 场景数据：节点、根 ID、脏节点、CRUD。通过 IndexedDB 持久化，Zundo 提供撤销/重做 |
 | `useViewer` | `@pascal-app/viewer` | 查看器状态：当前选择（建筑/楼层/区域 ID）、楼层显示模式（堆叠/展开/单层）、相机模式 |
-| `useEditor` | `apps/editor` | 编辑器状态：当前工具、结构层可见性、面板状态与编辑器偏好 |
+| `useEditor` | `@pascal-app/editor` | 编辑器状态：当前工具、结构层可见性、面板状态与编辑器偏好 |
 
 **访问方式：**
 
@@ -370,57 +370,84 @@ useRegistry() 注册 3D 对象
 - **Zundo**（撤销/重做）
 - **three-bvh-csg**（布尔几何运算）
 - **Turborepo**（单体仓库）
-- **Bun**（包管理器）
+- **Bun** / **npm**（包管理）
+- **Tauri 2**（Windows 桌面安装包）
 
 ---
 
 ## 快速开始
 
-### 开发
+### 开发（Web）
 
 在**仓库根目录**运行开发服务器，以便各包热更新：
 
-```bash
+```powershell
 # 安装依赖
 bun install
+# 或: npm install
 
-# 开发（构建包 + 启动编辑器并监听变更）
+# 开发（构建依赖包 + 启动编辑器）
 bun dev
+# 或: npm run dev
 
-# 将：
-# 1. 构建 @pascal-app/core 与 @pascal-app/viewer
-# 2. 监听上述包源码变更
-# 3. 启动 Next.js 编辑器开发服务器
 # 浏览器打开 http://localhost:8302
 ```
 
-**注意：** 请从根目录运行 `bun dev`，确保 `packages/core`、`packages/viewer` 的监听进程在运行；修改这些目录下的文件才会热更新。
+**注意：** 请从根目录运行，确保 `packages/core`、`packages/viewer` 的监听进程在运行。
 
 ### 清理构建缓存（Windows）
 
-```bash
-bun run clean:cache:win
+```powershell
+npm run clean:cache:win
 ```
 
-### 生产构建
+### Windows 桌面版
 
-```bash
+详细说明见 [`docs/desktop-install.md`](docs/desktop-install.md)。
+
+**一次性配置：**
+
+```powershell
+copy .env.desktop.example .env.desktop
+```
+
+**常用命令：**
+
+| 命令 | 说明 |
+|------|------|
+| `npm run mirror:assets` | 镜像本地物品/材质/Basis 资源到 `resources/assets` |
+| `npm run desktop:build:app` | 仅构建 Next standalone（浏览器验收用） |
+| `npm run desktop:run` | 本地生产模式启动（浏览器打开，默认 `http://127.0.0.1:8303`） |
+| `npm run desktop:build` | **打 NSIS 安装包** → `Z3D_0.1.0_x64-setup.exe` |
+| `npm run desktop:stage` | 仅组装 `src-tauri/resources`（不编译 Rust） |
+| `npm run desktop:dev` | Tauri 开发调试（需 Rust） |
+| `npm run desktop:benchmark` | 生产模式刷盘采样（AE2） |
+
+生成安装包（需 [Rust](https://rustup.rs) + `cargo install tauri-cli --locked`）：
+
+```powershell
+# 若新开终端找不到 cargo：
+$env:Path = "$env:USERPROFILE\.cargo\bin;" + $env:Path
+
+npm run desktop:build
+```
+
+产物路径：
+
+```text
+src-tauri/target/release/bundle/nsis/Z3D_0.1.0_x64-setup.exe
+```
+
+终端用户安装该 `.exe` 即可，**不需要** Rust / Node / 源码。分发请给安装包，不要只拷 `z3d.exe`。
+
+### 生产构建（Web / 包）
+
+```powershell
 # 构建全部包
-turbo build
+npm run build
 
 # 构建指定包
-turbo build --filter=@pascal-app/core
-```
-
-### 发布包
-
-```bash
-# 构建
-turbo build --filter=@pascal-app/core --filter=@pascal-app/viewer
-
-# 发布到 npm
-npm publish --workspace=@pascal-app/core --access public
-npm publish --workspace=@pascal-app/viewer --access public
+npx turbo build --filter=@pascal-app/core
 ```
 
 ---
@@ -428,21 +455,21 @@ npm publish --workspace=@pascal-app/viewer --access public
 ## 关键文件
 
 | 路径 | 说明 |
-|------|-------------|
+|------|------|
 | `packages/core/src/schema/` | 节点类型定义（Zod 模式） |
 | `packages/core/src/store/use-scene.ts` | 场景状态仓库 |
-| `packages/core/src/hooks/scene-registry/` | 3D 对象注册表 |
-| `packages/core/src/systems/` | 几何生成系统 |
-| `packages/viewer/src/components/renderers/` | 节点渲染器 |
 | `packages/viewer/src/components/viewer/` | 主 Viewer 组件 |
-| `apps/editor/components/tools/` | 编辑器工具 |
-| `apps/editor/store/` | 编辑器专用状态 |
+| `packages/editor/src/` | 编辑工具与 UI |
+| `apps/editor/` | Next.js 宿主应用 |
+| `src-tauri/` | Windows 桌面壳（Tauri） |
+| `docs/desktop-install.md` | 桌面版构建 / 安装 / 验收 |
 
 ---
 
 ## 更多文档
 
 - 环境搭建：`SETUP.md`
+- Windows 桌面版：`docs/desktop-install.md`
 - 中文用户手册：`docs/guides/USER_GUIDE.zh-CN.md`
 - 架构说明：`wiki/architecture/README.md`
 - Agent 开发约定：`AGENTS.md`
