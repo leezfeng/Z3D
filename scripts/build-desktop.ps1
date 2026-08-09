@@ -21,7 +21,10 @@ if (Get-Command npm -ErrorAction SilentlyContinue) {
 }
 
 & powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-desktop-app.ps1
+if ($LASTEXITCODE -ne 0) { throw "build-desktop-app.ps1 failed (exit $LASTEXITCODE)" }
+
 & powershell -NoProfile -ExecutionPolicy Bypass -File scripts\stage-tauri-bundle.ps1 -SkipBuild
+if ($LASTEXITCODE -ne 0) { throw "stage-tauri-bundle.ps1 failed (exit $LASTEXITCODE)" }
 
 if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
   Write-Host ''

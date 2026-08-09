@@ -64,8 +64,7 @@ async function writeIcoFromPngsAsync(pngBySize, outPath) {
 
 function tryTauriIcon(sourcePng) {
   const tauriDir = path.join(ROOT, 'src-tauri')
-  const tryCmd = (cmd, args) =>
-    spawnSync(cmd, args, { cwd: tauriDir, stdio: 'pipe', shell: process.platform === 'win32' })
+  const tryCmd = (cmd, args) => spawnSync(cmd, args, { cwd: tauriDir, stdio: 'pipe' })
 
   let result = tryCmd('cargo', ['tauri', 'icon', sourcePng])
   if (result.status === 0) return true

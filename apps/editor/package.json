@@ -5,7 +5,8 @@
   "private": true,
   "scripts": {
     "dev": "dotenv -e ../../.env -e ../../.env.local -- next dev --port 8302 --webpack",
-    "build": "dotenv -e ../../.env -e ../../.env.local -- next build --webpack",
+    "build": "dotenv -e ../../.env -e ../../.env.local -- node ../../node_modules/next/dist/bin/next build --webpack",
+    "build:desktop": "dotenv -e ../../.env -e ../../.env.desktop -- node ../../node_modules/next/dist/bin/next build --webpack",
     "start": "next start",
     "lint": "biome lint",
     "check-types": "next typegen && tsgo --noEmit"
@@ -26,7 +27,7 @@
     "clsx": "^2.1.1",
     "geist": "^1.7.0",
     "lucide-react": "^1.7.0",
-    "next": "16.2.9",
+    "next": "^16.2.9",
     "postcss": "^8.5.6",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",

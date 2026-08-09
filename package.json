@@ -14,6 +14,7 @@
     "clean:cache": "rm -rf apps/*/.next apps/*/.swc apps/*/.turbo packages/*/.turbo tooling/*/.turbo .turbo node_modules/.cache",
     "clean:cache:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/clean-cache.ps1",
     "build:desktop:app": "dotenv -e .env -e .env.desktop -- turbo run build --filter=editor... --env-mode=loose && node scripts/prepare-standalone.mjs",
+    "build:desktop:app:npm": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-editor-standalone.ps1",
     "mirror:assets": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/mirror-assets.ps1",
     "desktop:build:app": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-desktop-app.ps1",
     "desktop:build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-desktop.ps1",
