@@ -6,7 +6,8 @@ import {
 } from '@pascal-app/core'
 import { useViewer } from '@pascal-app/viewer'
 import { TreeView, VisualJson } from '@visual-json/react'
-import { Camera, Download, Map as MapIcon, Save, Trash2, Upload } from 'lucide-react'
+import { Camera, Download, Info, Map as MapIcon, Save, Trash2, Upload } from 'lucide-react'
+import Link from 'next/link'
 import {
   type KeyboardEvent,
   type SyntheticEvent,
@@ -492,6 +493,19 @@ export function SettingsPanel({
 
       {/* Language */}
       <LanguageSettings />
+
+      {/* About */}
+      <div className="space-y-2">
+        <label className="font-medium text-muted-foreground text-xs uppercase">
+          {t('about.title')}
+        </label>
+        <Button asChild className="w-full justify-start gap-2" variant="outline">
+          <Link href="/about">
+            <Info className="size-4" />
+            {t('about.openAbout')}
+          </Link>
+        </Button>
+      </div>
 
       {/* Keyboard Section */}
       <div className="space-y-2">

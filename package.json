@@ -21,6 +21,7 @@
     "desktop:dev": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-tauri-dev.ps1",
     "desktop:run": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-desktop-prod.ps1",
     "desktop:benchmark": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/benchmark-desktop-disk.ps1",
+    "icons:z3d": "node scripts/generate-z3d-icons.mjs",
     "dev:app": "turbo run build --filter=editor... && cd apps/editor && bun run dev",
     "restart:win": "bun run clean:cache:win && bun dev",
     "release": "gh workflow run release.yml -f package=all -f bump=patch",
@@ -37,6 +38,8 @@
     "@biomejs/biome": "^2.4.16",
     "@typescript/native-preview": "7.0.0-dev.20260624.1",
     "dotenv-cli": "^11.0.0",
+    "sharp": "^0.34.5",
+    "to-ico": "^1.1.5",
     "turbo": "^2.9.17",
     "typescript": "6.0.3",
     "ultracite": "^7.8.2"

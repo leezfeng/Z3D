@@ -20,11 +20,18 @@ import { useUploadStore } from '../../../store/use-upload'
 import { SliderControl } from '../controls/slider-control'
 import { Popover, PopoverContent, PopoverTrigger } from '../primitives/popover'
 import { ActionButton } from './action-button'
+import { translateUi } from '../../../i18n/ui-strings'
+import { useLocaleStore } from '../../../store/use-locale'
 
 const MAX_FILE_SIZE = 200 * 1024 * 1024 // 200MB
 const ACCEPTED_FILE_TYPES = '.glb,.gltf,image/jpeg,image/png,image/webp,image/gif'
 const REFERENCES_EMPTY_TEXT =
   'Upload GLB meshes as scan references or blueprint images as guide references.'
+
+function useTu() {
+  const locale = useLocaleStore((s) => s.locale)
+  return (text: string) => translateUi(locale, text)
+}
 
 // ── Helper: get guide images for the current level ──────────────────────────
 
@@ -83,6 +90,7 @@ function useLowerReferenceLevels(): LevelNode[] {
 // ── Shared upload button for dropdowns ──────────────────────────────────────
 
 function UploadButton({ onError }: { onError: (message: string | null) => void }) {
+  const tu = useTu()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const levelId = useViewer((s) => s.selection.levelId)
   const setSelection = useViewer((s) => s.setSelection)
@@ -100,7 +108,7 @@ function UploadButton({ onError }: { onError: (message: string | null) => void }
       onError(null)
 
       if (file.size > MAX_FILE_SIZE) {
-        onError('File is too large. Maximum size is 200 MB.')
+        onError(tu('File is too large. Maximum size is 200 MB.'))
         return
       }
 
@@ -108,7 +116,7 @@ function UploadButton({ onError }: { onError: (message: string | null) => void }
         file.name.toLowerCase().endsWith('.glb') || file.name.toLowerCase().endsWith('.gltf')
       const isImage = file.type.startsWith('image/')
       if (!(isScan || isImage)) {
-        onError('Upload a .glb/.gltf scan or an image.')
+        onError(tu('Upload a .glb/.gltf scan or an image.'))
         return
       }
 
@@ -120,7 +128,7 @@ function UploadButton({ onError }: { onError: (message: string | null) => void }
           setSelectedReferenceId(guide.id)
           setSelection({ selectedIds: [], zoneId: null })
         } catch {
-          onError('Could not add that guide image.')
+          onError(tu('Could not add that guide image.'))
         } finally {
           setIsAddingGuide(false)
         }
@@ -129,26 +137,26 @@ function UploadButton({ onError }: { onError: (message: string | null) => void }
 
       const { uploadHandler } = useUploadStore.getState()
       if (!uploadHandler) {
-        onError('Scan upload is unavailable.')
+        onError(tu('Scan upload is unavailable.'))
         return
       }
 
       const projectId = window.location.pathname.split('/editor/')[1]?.split('/')[0]
       if (!projectId) {
-        onError('Open a project before uploading a scan.')
+        onError(tu('Open a project before uploading a scan.'))
         return
       }
 
       useUploadStore.getState().clearUpload(levelId)
       uploadHandler(projectId, levelId, file, 'scan')
     },
-    [createNode, levelId, onError, setSelectedReferenceId, setSelection, setShowGuides],
+    [createNode, levelId, onError, setSelectedReferenceId, setSelection, setShowGuides, tu],
   )
 
   return (
     <>
       <button
-        aria-label="Upload scan or guide image"
+        aria-label={tu('Upload scan or guide image')}
         className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border/40 text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
         disabled={isAddingGuide}
         onClick={() => fileInputRef.current?.click()}
@@ -170,6 +178,7 @@ function UploadButton({ onError }: { onError: (message: string | null) => void }
 // ── Guides toggle + dropdown ────────────────────────────────────────────────
 
 function GuidesControl() {
+  const tu = useTu()
   const showGuides = useViewer((state) => state.showGuides)
   const setShowGuides = useViewer((state) => state.setShowGuides)
   const setSelection = useViewer((state) => state.setSelection)
@@ -210,7 +219,7 @@ function GuidesControl() {
               ? 'bg-white/15'
               : 'opacity-60 grayscale hover:bg-white/5 hover:opacity-100 hover:grayscale-0',
           )}
-          label={`Guides: ${showGuides ? 'Visible' : 'Hidden'}`}
+          label={tu(`Guides: ${showGuides ? 'Visible' : 'Hidden'}`)}
           onClick={() => setShowGuides(!showGuides)}
           size="icon"
           variant="ghost"
@@ -231,7 +240,7 @@ function GuidesControl() {
         <PopoverTrigger asChild>
           <button
             aria-expanded={isOpen}
-            aria-label="Guide image settings"
+            aria-label={tu('Guide image settings')}
             className={cn(
               'flex h-11 w-6 items-center justify-center rounded-r-lg transition-colors',
               showGuides
@@ -261,10 +270,10 @@ function GuidesControl() {
               <img alt="" className="h-4 w-4 object-contain" src="/icons/floorplan.webp" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-medium text-foreground text-sm">Guide images</p>
+              <p className="font-medium text-foreground text-sm">{tu('Guide images')}</p>
               {hasGuides && (
                 <p className="text-muted-foreground text-xs">
-                  {guides.length} guide image{guides.length !== 1 ? 's' : ''} on this level
+                  {tu(`${guides.length} guide image${guides.length !== 1 ? 's' : ''} on this level`)}
                 </p>
               )}
             </div>
@@ -337,7 +346,7 @@ function GuidesControl() {
             </div>
           ) : (
             <div className="rounded-xl border border-border/45 border-dashed bg-background/60 px-3 py-4 text-muted-foreground text-sm">
-              {REFERENCES_EMPTY_TEXT}
+              {tu(REFERENCES_EMPTY_TEXT)}
             </div>
           )}
         </div>
@@ -349,6 +358,7 @@ function GuidesControl() {
 // ── Scans toggle + dropdown ─────────────────────────────────────────────────
 
 function ScansControl() {
+  const tu = useTu()
   const showScans = useViewer((state) => state.showScans)
   const setShowScans = useViewer((state) => state.setShowScans)
   const setSelection = useViewer((state) => state.setSelection)
@@ -389,7 +399,7 @@ function ScansControl() {
               ? 'bg-white/15'
               : 'opacity-60 grayscale hover:bg-white/5 hover:opacity-100 hover:grayscale-0',
           )}
-          label={`Scans: ${showScans ? 'Visible' : 'Hidden'}`}
+          label={tu(`Scans: ${showScans ? 'Visible' : 'Hidden'}`)}
           onClick={() => setShowScans(!showScans)}
           size="icon"
           variant="ghost"
@@ -406,7 +416,7 @@ function ScansControl() {
         <PopoverTrigger asChild>
           <button
             aria-expanded={isOpen}
-            aria-label="Scan settings"
+            aria-label={tu('Scan settings')}
             className={cn(
               'flex h-11 w-6 items-center justify-center rounded-r-lg transition-colors',
               showScans
@@ -436,10 +446,10 @@ function ScansControl() {
               <img alt="" className="h-4 w-4 object-contain" src="/icons/mesh.webp" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="font-medium text-foreground text-sm">Scans</p>
+              <p className="font-medium text-foreground text-sm">{tu('Scans')}</p>
               {hasScans && (
                 <p className="text-muted-foreground text-xs">
-                  {scans.length} scan{scans.length !== 1 ? 's' : ''} on this level
+                  {tu(`${scans.length} scan${scans.length !== 1 ? 's' : ''} on this level`)}
                 </p>
               )}
             </div>
@@ -512,7 +522,7 @@ function ScansControl() {
             </div>
           ) : (
             <div className="rounded-xl border border-border/45 border-dashed bg-background/60 px-3 py-4 text-muted-foreground text-sm">
-              {REFERENCES_EMPTY_TEXT}
+              {tu(REFERENCES_EMPTY_TEXT)}
             </div>
           )}
         </div>
@@ -545,6 +555,7 @@ function ReferenceListSection({
   setShow: (show: boolean) => void
   onError: (message: string | null) => void
 }) {
+  const tu = useTu()
   const setSelection = useViewer((state) => state.setSelection)
   const updateNode = useScene((state) => state.updateNode)
   const deleteNode = useScene((state) => state.deleteNode)
@@ -568,16 +579,17 @@ function ReferenceListSection({
           <img alt="" className="h-4 w-4 object-contain" src={iconSrc} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-medium text-foreground text-sm">{title}</p>
+          <p className="font-medium text-foreground text-sm">{tu(title)}</p>
           {hasItems && (
             <p className="text-muted-foreground text-xs">
-              {nodes.length} {noun}
-              {nodes.length !== 1 ? 's' : ''} on this level
+              {tu(
+                `${nodes.length} ${noun}${nodes.length !== 1 ? 's' : ''} on this level`,
+              )}
             </p>
           )}
         </div>
         <button
-          aria-label={show ? `Hide ${title.toLowerCase()}` : `Show ${title.toLowerCase()}`}
+          aria-label={tu(show ? `Hide ${title.toLowerCase()}` : `Show ${title.toLowerCase()}`)}
           className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border/40 text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
           onClick={() => setShow(!show)}
           type="button"
@@ -611,14 +623,17 @@ function ReferenceListSection({
                     src={iconSrc}
                   />
                   <p className="truncate font-medium text-foreground text-sm">
-                    {node.name || `${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${index + 1}`}
+                    {node.name ||
+                      tu(
+                        `${noun.charAt(0).toUpperCase()}${noun.slice(1)} ${index + 1}`,
+                      )}
                   </p>
                   {selectedReferenceId === node.id && (
                     <Check className="ml-auto h-3.5 w-3.5 shrink-0 text-foreground/80" />
                   )}
                 </button>
                 <button
-                  aria-label={`Delete ${noun}`}
+                  aria-label={tu(`Delete ${noun}`)}
                   className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-muted-foreground/50 opacity-0 transition-all hover:bg-destructive/10 hover:text-destructive group-hover/item:opacity-100"
                   onClick={(event) => {
                     event.stopPropagation()
@@ -633,7 +648,7 @@ function ReferenceListSection({
                 </button>
               </div>
               <SliderControl
-                label="Opacity"
+                label={tu('Opacity')}
                 max={100}
                 min={0}
                 onChange={(value) =>
@@ -649,7 +664,7 @@ function ReferenceListSection({
         </div>
       ) : (
         <div className="rounded-xl border border-border/45 border-dashed bg-background/60 px-3 py-3 text-muted-foreground text-sm">
-          {emptyText}
+          {tu(emptyText)}
         </div>
       )}
     </div>
@@ -657,6 +672,7 @@ function ReferenceListSection({
 }
 
 function ReferencesControl() {
+  const tu = useTu()
   const showScans = useViewer((state) => state.showScans)
   const setShowScans = useViewer((state) => state.setShowScans)
   const showGuides = useViewer((state) => state.showGuides)
@@ -685,7 +701,7 @@ function ReferencesControl() {
               ? 'bg-white/15'
               : 'opacity-60 grayscale hover:bg-white/5 hover:opacity-100 hover:grayscale-0',
           )}
-          label={`References: ${anyVisible ? 'Visible' : 'Hidden'}`}
+          label={tu(`References: ${anyVisible ? 'Visible' : 'Hidden'}`)}
           onClick={toggleAll}
           size="icon"
           variant="ghost"
@@ -705,7 +721,7 @@ function ReferencesControl() {
         <PopoverTrigger asChild>
           <button
             aria-expanded={isOpen}
-            aria-label="Reference settings"
+            aria-label={tu('Reference settings')}
             className={cn(
               'flex h-11 w-6 items-center justify-center rounded-r-lg transition-colors',
               anyVisible
@@ -898,7 +914,7 @@ function ReferenceFloorControl() {
               </div>
 
               <SliderControl
-                label="Opacity"
+                label={tu('Opacity')}
                 max={0.8}
                 min={0.1}
                 onChange={setReferenceFloorOpacity}

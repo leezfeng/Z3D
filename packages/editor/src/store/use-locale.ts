@@ -6,9 +6,7 @@ export type EditorLocale = 'en' | 'zh'
 const STORAGE_KEY = 'pascal-editor-locale'
 
 function detectDefaultLocale(): EditorLocale {
-  if (typeof navigator === 'undefined') return 'en'
-  const lang = navigator.language.toLowerCase()
-  return lang.startsWith('zh') ? 'zh' : 'en'
+  return 'zh'
 }
 
 type LocaleState = {

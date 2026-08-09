@@ -179,8 +179,36 @@ const EN_ZH: Record<string, string> = {
   Render: '渲染',
   Edges: '边缘线',
   Theme: '主题',
+  Studio: '工作室',
+  Paper: '纸张',
+  Sunset: '日落',
+  Overcast: '阴天',
+  Mediterranean: '地中海',
+  Twilight: '暮光',
+  Night: '夜晚',
+  Verdant: '葱郁',
   Straight: '直线',
   Curved: '曲线',
+  Scans: '扫描',
+  'Guide images': '参考图',
+  Guides: '参考图',
+  References: '参考',
+  Visible: '可见',
+  Hidden: '隐藏',
+  Opacity: '不透明度',
+  'Upload scan or guide image': '上传扫描或参考图',
+  'Reference settings': '参考设置',
+  'Scan settings': '扫描设置',
+  'Upload GLB meshes as scan references or blueprint images as guide references.':
+    '上传 GLB 网格作为扫描参考，或上传蓝图图片作为平面参考图。',
+  'File is too large. Maximum size is 200 MB.': '文件过大，最大 200 MB。',
+  'Upload a .glb/.gltf scan or an image.': '请上传 .glb/.gltf 扫描或图片。',
+  'Could not add that guide image.': '无法添加该参考图。',
+  'Scan upload is unavailable.': '扫描上传不可用。',
+  'Open a project before uploading a scan.': '上传扫描前请先打开项目。',
+  'guide image': '参考图',
+  'guide images': '参考图',
+  'on this level': '在本楼层',
 
   // Levels UI
   'Drag to reorder': '拖动以重排',
@@ -352,8 +380,6 @@ const EN_ZH: Record<string, string> = {
   'Pick a grass, then click the ground.': '选择草种，然后点击地面。',
   'Pick a tree, then click the ground.': '选择树木，然后点击地面。',
   'Pick a flower, then click the ground.': '选择花卉，然后点击地面。',
-  'Trees generated with': '树木由',
-  'by': '制作',
   'Procedural trees, flowers, and grasses for outdoor scenes.': '户外场景的程序化树木、花卉与草地。',
 
   // Catalog items (common)
@@ -438,6 +464,49 @@ function translateUiInner(text: string): string {
 
   const plantedMatch = text.match(/^(\d+) planted$/)
   if (plantedMatch) return `${plantedMatch[1]} 已种植`
+
+  const countOnLevel = text.match(/^(\d+) (scan|guide image)s? on this level$/)
+  if (countOnLevel) {
+    const n = countOnLevel[1]
+    const kind = countOnLevel[2] === 'scan' ? '扫描' : '参考图'
+    return `本楼层 ${n} 个${kind}`
+  }
+
+  const scansOnLevel = text.match(/^(\d+) scans? on this level$/)
+  if (scansOnLevel) return `本楼层 ${scansOnLevel[1]} 个扫描`
+
+  const guidesOnLevel = text.match(/^(\d+) guide images? on this level$/)
+  if (guidesOnLevel) return `本楼层 ${guidesOnLevel[1]} 张参考图`
+
+  const guidesLabel = text.match(/^Guides: (Visible|Hidden)$/)
+  if (guidesLabel) {
+    const state = guidesLabel[1] === 'Visible' ? '可见' : '隐藏'
+    return `参考图：${state}`
+  }
+
+  const scansLabel = text.match(/^Scans: (Visible|Hidden)$/)
+  if (scansLabel) {
+    const state = scansLabel[1] === 'Visible' ? '可见' : '隐藏'
+    return `扫描：${state}`
+  }
+
+  const refsLabel = text.match(/^References: (Visible|Hidden)$/)
+  if (refsLabel) {
+    const state = refsLabel[1] === 'Visible' ? '可见' : '隐藏'
+    return `参考：${state}`
+  }
+
+  const hideShow = text.match(/^(Hide|Show) (.+)$/)
+  if (hideShow) {
+    const verb = hideShow[1] === 'Hide' ? '隐藏' : '显示'
+    const target = translateUiInner(hideShow[2]!)
+    return `${verb}${target}`
+  }
+
+  const deleteNoun = text.match(/^Delete (scan|guide)$/)
+  if (deleteNoun) {
+    return deleteNoun[1] === 'scan' ? '删除扫描' : '删除参考图'
+  }
 
   const uploadingMatch = text.match(/^Uploading (\w+)\.\.\. (\d+)%$/)
   if (uploadingMatch) {

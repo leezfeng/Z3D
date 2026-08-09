@@ -136,4 +136,17 @@ export const zhMessages = {
     itemPlacement: '物品放置',
     camera: '相机',
   },
+  about: {
+    home: '首页',
+    title: '关于',
+    heading: 'Z3D',
+    tagline: '三维场景与建筑编辑器',
+    versionLabel: '版本',
+    version: '0.1.0',
+    licenseLabel: '许可证',
+    license: 'MIT',
+    body: 'Z3D 基于开源编辑器构建，用于创建、编辑与导出三维建筑场景。',
+    backToEditor: '返回编辑器',
+    openAbout: '关于 Z3D',
+  },
 } as const
