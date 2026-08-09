@@ -13,6 +13,8 @@ Set-Location $repoRoot
 $standaloneRoot = Join-Path $repoRoot 'apps\editor\.next\standalone'
 $standaloneServer = Join-Path $standaloneRoot 'apps\editor\server.js'
 $assetsItems = Join-Path $repoRoot 'resources\assets\items'
+$assetsIcons = Join-Path $repoRoot 'resources\assets\icons\wall.webp'
+$publicIcons = Join-Path $repoRoot 'apps\editor\public\icons\wall.webp'
 $stageRoot = Join-Path $repoRoot 'src-tauri\resources'
 $stageApp = Join-Path $stageRoot 'z3d-app'
 $stageBin = Join-Path $stageRoot 'bin'
@@ -23,39 +25,18 @@ function Ensure-TauriIcons {
     return
   }
 
-  Write-Host '==> Generating placeholder Tauri icons...' -ForegroundColor Cyan
-  New-Item -ItemType Directory -Force -Path $iconsDir | Out-Null
-  Add-Type -AssemblyName System.Drawing
-
-  foreach ($size in @(32, 128, 256)) {
-    $bmp = New-Object System.Drawing.Bitmap $size, $size
-    $graphics = [System.Drawing.Graphics]::FromImage($bmp)
-    $graphics.Clear([System.Drawing.Color]::FromArgb(255, 37, 99, 235))
-    $graphics.Dispose()
-    $pngPath = Join-Path $iconsDir ("{0}x{0}.png" -f $size)
-    if ($size -eq 256) {
-      $pngPath = Join-Path $iconsDir '128x128@2x.png'
+  Write-Host '==> Generating Z3D Tauri icons (npm run icons:z3d)...' -ForegroundColor Cyan
+  if (Get-Command npm -ErrorAction SilentlyContinue) {
+    npm run icons:z3d
+    if ((Test-Path (Join-Path $iconsDir 'icon.ico')) -and (Test-Path (Join-Path $iconsDir '32x32.png'))) {
+      return
     }
-    $bmp.Save($pngPath, [System.Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
   }
 
-  $iconBmp = New-Object System.Drawing.Bitmap 256, 256
-  $iconGraphics = [System.Drawing.Graphics]::FromImage($iconBmp)
-  $iconGraphics.Clear([System.Drawing.Color]::FromArgb(255, 37, 99, 235))
-  $iconGraphics.Dispose()
-  $icon = [System.Drawing.Icon]::FromHandle($iconBmp.GetHicon())
-  $icoPath = Join-Path $iconsDir 'icon.ico'
-  $stream = [System.IO.File]::Create($icoPath)
-  $icon.Save($stream)
-  $stream.Close()
-  $icon.Dispose()
-  $iconBmp.Dispose()
-
-  Copy-Item (Join-Path $iconsDir '128x128@2x.png') (Join-Path $iconsDir 'icon.icns') -Force
+  throw "Missing Tauri icons under $iconsDir — run: npm install --legacy-peer-deps && npm run icons:z3d"
 }
 
-if (-not $SkipMirror -and -not (Test-Path $assetsItems)) {
+if (-not $SkipMirror -and ((-not (Test-Path $assetsItems)) -or (-not (Test-Path $assetsIcons)) -or (-not (Test-Path $publicIcons)))) {
   Write-Host '==> Mirroring desktop assets...' -ForegroundColor Cyan
   & powershell -NoProfile -ExecutionPolicy Bypass -File scripts\mirror-assets.ps1
 }
@@ -113,6 +94,10 @@ Copy-Item -Path $nodeExe -Destination (Join-Path $stageBin 'node.exe') -Force
 
 if (-not (Test-Path (Join-Path $stageApp 'node_modules\next'))) {
   throw "Staging incomplete: missing z3d-app/node_modules/next"
+}
+
+if (-not (Test-Path (Join-Path $stageApp 'public\icons\wall.webp'))) {
+  throw "Staging incomplete: missing z3d-app/public/icons — run scripts/mirror-assets.ps1 before desktop:build"
 }
 
 Ensure-TauriIcons

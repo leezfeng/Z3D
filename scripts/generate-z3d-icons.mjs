@@ -8,34 +8,31 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const LOGO_SRC = path.join(ROOT, 'public/image/Z3D-logo.jpg')
 
-const SPLASH_BG = { r: 11, g: 15, b: 23, alpha: 1 }
+// Logo JPG already has a white field — fill the square with the logo (no black letterbox).
+const ICON_BG = { r: 255, g: 255, b: 255, alpha: 1 }
 
 async function ensureDir(dir) {
   await mkdir(dir, { recursive: true })
 }
 
 async function renderSquareIcon(size, outPath) {
-  const padding = Math.round(size * 0.12)
-  const inner = size - padding * 2
-  const logo = await sharp(LOGO_SRC)
-    .resize(inner, inner, { fit: 'inside', withoutEnlargement: false })
-    .png()
-    .toBuffer()
-  const { width = inner, height = inner } = await sharp(logo).metadata()
-  const left = Math.round((size - width) / 2)
-  const top = Math.round((size - height) / 2)
-
-  await sharp({
-    create: {
-      width: size,
-      height: size,
-      channels: 4,
-      background: SPLASH_BG,
-    },
-  })
-    .composite([{ input: logo, left, top }])
+  await sharp(LOGO_SRC)
+    .resize(size, size, {
+      fit: 'contain',
+      background: ICON_BG,
+    })
     .png()
     .toFile(outPath)
+}
+
+async function renderIcoLayer(size) {
+  return sharp(LOGO_SRC)
+    .resize(size, size, {
+      fit: 'contain',
+      background: ICON_BG,
+    })
+    .png()
+    .toBuffer()
 }
 
 async function main() {
@@ -63,35 +60,7 @@ async function main() {
     console.log(`wrote ${path.relative(ROOT, out)} (${size}px)`)
   }
 
-  const icoBuffers = await Promise.all(
-    [16, 32, 48, 64, 128, 256].map(async (size) => {
-      const logo = await sharp(LOGO_SRC)
-        .resize(Math.round(size * 0.76), Math.round(size * 0.76), {
-          fit: 'inside',
-        })
-        .png()
-        .toBuffer()
-      const { width = size, height = size } = await sharp(logo).metadata()
-      return sharp({
-        create: {
-          width: size,
-          height: size,
-          channels: 4,
-          background: SPLASH_BG,
-        },
-      })
-        .composite([
-          {
-            input: logo,
-            left: Math.round((size - width) / 2),
-            top: Math.round((size - height) / 2),
-          },
-        ])
-        .png()
-        .toBuffer()
-    }),
-  )
-
+  const icoBuffers = await Promise.all([16, 32, 48, 64, 128, 256].map(renderIcoLayer))
   const ico = await toIco(icoBuffers)
   const icoPath = path.join(tauriIcons, 'icon.ico')
   await writeFile(icoPath, ico)

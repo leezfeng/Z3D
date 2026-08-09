@@ -12,6 +12,9 @@ if (Test-Path '.env.desktop') {
 
 Write-Host '==> Desktop app production build (standalone)' -ForegroundColor Cyan
 
+Write-Host '==> Mirroring desktop assets (icons, items, basis)...' -ForegroundColor Cyan
+& powershell -NoProfile -ExecutionPolicy Bypass -File scripts\mirror-assets.ps1
+
 if (Get-Command bun -ErrorAction SilentlyContinue) {
   if ($envFiles.Count -gt 1) {
     bun run build:desktop:app
