@@ -12,6 +12,14 @@ if (Test-Path $cargoBin) {
 
 Write-Host '==> Z3D desktop installer build' -ForegroundColor Cyan
 
+Write-Host '==> Generating Z3D icons...' -ForegroundColor Cyan
+if (Get-Command npm -ErrorAction SilentlyContinue) {
+  npm run icons:z3d
+  if ($LASTEXITCODE -ne 0) { throw 'icons:z3d failed' }
+} else {
+  throw 'npm is required for icons:z3d'
+}
+
 & powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-desktop-app.ps1
 & powershell -NoProfile -ExecutionPolicy Bypass -File scripts\stage-tauri-bundle.ps1 -SkipBuild
 

@@ -28,6 +28,15 @@ fs.mkdirSync(standaloneNextDir, { recursive: true })
 fs.cpSync(staticDir, path.join(standaloneNextDir, 'static'), { recursive: true })
 fs.cpSync(publicDir, path.join(standaloneAppDir, 'public'), { recursive: true })
 
+const stagedStatic = path.join(standaloneNextDir, 'static')
+const cssFiles = fs
+  .readdirSync(path.join(stagedStatic, 'css'), { withFileTypes: true })
+  .filter((entry) => entry.isFile() && entry.name.endsWith('.css'))
+if (cssFiles.length === 0) {
+  console.error('prepare-standalone: no CSS files under .next/static/css')
+  process.exit(1)
+}
+
 const serverJs = path.join(standaloneAppDir, 'server.js')
 if (!fs.existsSync(serverJs)) {
   const altServer = path.join(standaloneDir, 'server.js')

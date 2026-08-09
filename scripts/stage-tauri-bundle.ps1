@@ -54,6 +54,11 @@ if (-not (Test-Path $standaloneServer)) {
   throw "Standalone build missing: $standaloneServer"
 }
 
+$standaloneStaticCss = Join-Path $standaloneRoot 'apps\editor\.next\static\css'
+if (-not (Test-Path $standaloneStaticCss)) {
+  throw "Standalone CSS missing: $standaloneStaticCss — run npm run build:desktop:app (includes prepare-standalone.mjs)"
+}
+
 $nodeExe = (Get-Command node -ErrorAction Stop).Source
 $standaloneAppDir = Split-Path -Parent $standaloneServer
 
@@ -97,7 +102,12 @@ if (-not (Test-Path (Join-Path $stageApp 'node_modules\next'))) {
 }
 
 if (-not (Test-Path (Join-Path $stageApp 'public\icons\wall.webp'))) {
-  throw "Staging incomplete: missing z3d-app/public/icons — run scripts/mirror-assets.ps1 before desktop:build"
+  throw "Staging incomplete: missing z3d-app/public/icons — run npm run mirror:assets before desktop:build"
+}
+
+$stagedStaticCss = Join-Path $stageApp '.next\static\css'
+if (-not (Test-Path $stagedStaticCss)) {
+  throw "Staging incomplete: missing z3d-app/.next/static/css — rebuild with npm run build:desktop:app"
 }
 
 Ensure-TauriIcons
