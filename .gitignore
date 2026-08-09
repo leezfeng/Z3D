@@ -59,3 +59,10 @@ og-test
 .claude/launch.json
 .claude/settings.local.json
 .vscode/launch.json
+
+
+src-tauri/icons/android/
+src-tauri/icons/ios/
+src-tauri/icons/Square*.png
+src-tauri/icons/StoreLogo.png
+src-tauri/icons/ico-*.png
