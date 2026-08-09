@@ -51,6 +51,10 @@ try {
   Pop-Location
 }
 
+if ($LASTEXITCODE -ne 0) {
+  throw "cargo tauri build failed (exit $LASTEXITCODE)"
+}
+
 $nsisDir = Join-Path $repoRoot 'src-tauri\target\release\bundle\nsis'
 if (Test-Path $nsisDir) {
   $installer = Get-ChildItem $nsisDir -Filter '*.exe' | Select-Object -First 1

@@ -323,8 +323,8 @@ fn fit_window_to_work_area(window: &WebviewWindow) -> Result<(), String> {
     let margin = 16u32;
     let target_w = 1440u32.min(max_w.saturating_sub(margin));
     let target_h = 900u32.min(max_h.saturating_sub(margin));
-    let width = target_w.max(960);
-    let height = target_h.max(600);
+    let width = target_w.max(960) as f64;
+    let height = target_h.max(600) as f64;
     window
         .set_size(Size::Logical(LogicalSize::new(width, height)))
         .map_err(|error| format!("set_size failed: {error}"))?;
