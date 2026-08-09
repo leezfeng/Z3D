@@ -288,7 +288,7 @@ function LevelModeToggle() {
 }
 
 function WallModeToggle() {
-  const locale = useLocale()
+  const { locale } = useLocale()
   const t = useT()
   const wallMode = useViewer((state) => state.wallMode)
   const setWallMode = useViewer((state) => state.setWallMode)
@@ -341,7 +341,7 @@ const EDGE_OPTIONS = [
 const SUBMENU_CONTENT_CLASS = 'min-w-56 rounded-xl border-border/45 bg-popover/95 backdrop-blur-xl'
 
 function DisplayMenu() {
-  const locale = useLocale()
+  const { locale } = useLocale()
   const tu = (text: string) => translateUi(locale, text)
   const t = useT()
   const viewMode = useEditor((state) => state.viewMode)
@@ -506,8 +506,8 @@ function DisplayMenu() {
                         }
                       >
                         <div className="flex flex-col">
-                          <span className="text-foreground">{option.name}</span>
-                          <span className="text-muted-foreground text-xs">{option.detail}</span>
+                          <span className="text-foreground">{tu(option.name)}</span>
+                          <span className="text-muted-foreground text-xs">{tu(option.detail)}</span>
                         </div>
                         {wallDimensionReference === option.id ? (
                           <Check className="ml-auto h-4 w-4 text-foreground" />
@@ -707,15 +707,17 @@ function WalkthroughButton() {
 }
 
 function PreviewButton() {
+  const { locale } = useLocale()
+  const tu = (text: string) => translateUi(locale, text)
   return (
-    <ToolbarTooltip label="Preview mode">
+    <ToolbarTooltip label={tu('Preview mode')}>
       <button
         className="flex items-center gap-1.5 px-2.5 font-medium text-muted-foreground/80 text-xs transition-colors hover:bg-white/8 hover:text-foreground/90"
         onClick={() => useEditor.getState().setPreviewMode(true)}
         type="button"
       >
         <Eye className="h-3.5 w-3.5 shrink-0" />
-        <span>Preview</span>
+        <span>{tu('Preview')}</span>
       </button>
     </ToolbarTooltip>
   )

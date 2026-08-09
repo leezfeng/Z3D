@@ -381,6 +381,14 @@ const EN_ZH: Record<string, string> = {
   'Pick a tree, then click the ground.': '选择树木，然后点击地面。',
   'Pick a flower, then click the ground.': '选择花卉，然后点击地面。',
   'Procedural trees, flowers, and grasses for outdoor scenes.': '户外场景的程序化树木、花卉与草地。',
+  Preview: '预览',
+  'Preview mode': '预览模式',
+  Daisy: '雏菊',
+  Tulip: '郁金香',
+  Lavender: '薰衣草',
+  Meadow: '草甸草',
+  Fescue: '羊茅',
+  Reed: '芦苇',
 
   // Catalog items (common)
   Cactus: '仙人掌',

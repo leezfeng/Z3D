@@ -8,16 +8,40 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const LOGO_SRC = path.join(ROOT, 'public/image/Z3D-logo.jpg')
 const ICON_BG = { r: 255, g: 255, b: 255, alpha: 1 }
+const CORNER_RADIUS_RATIO = 0.2
 
-async function ensureDir(dir) {
-  await mkdir(dir, { recursive: true })
+function roundedMaskSvg(size, radiusPx) {
+  return Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radiusPx}" ry="${radiusPx}" fill="white"/></svg>`,
+  )
 }
 
 async function renderSquarePng(size, outPath) {
-  await sharp(LOGO_SRC)
-    .resize(size, size, { fit: 'contain', background: ICON_BG })
+  const radius = Math.max(2, Math.round(size * CORNER_RADIUS_RATIO))
+  const padding = Math.round(size * 0.06)
+  const inner = size - padding * 2
+
+  const logoTile = await sharp(LOGO_SRC)
+    .resize(inner, inner, { fit: 'contain', background: ICON_BG })
+    .extend({
+      top: padding,
+      bottom: padding,
+      left: padding,
+      right: padding,
+      background: ICON_BG,
+    })
+    .png()
+    .toBuffer()
+
+  await sharp(logoTile)
+    .resize(size, size)
+    .composite([{ input: roundedMaskSvg(size, radius), blend: 'dest-in' }])
     .png()
     .toFile(outPath)
+}
+
+async function ensureDir(dir) {
+  await mkdir(dir, { recursive: true })
 }
 
 async function writeIcoFromPngsAsync(pngBySize, outPath) {

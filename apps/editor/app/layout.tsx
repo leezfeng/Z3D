@@ -44,7 +44,7 @@ export default function RootLayout({
       lang="zh-CN"
       suppressHydrationWarning
     >
-      <body className="font-sans min-h-screen h-full">
+      <body className="font-sans h-dvh max-h-dvh min-h-0 overflow-hidden">
         <ClientBootstrap>{children}</ClientBootstrap>
         {enableDevDiagnostics && <Agentation />}
       </body>

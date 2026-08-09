@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use tauri::{AppHandle, Manager, RunEvent, WebviewWindow};
+use tauri::{AppHandle, LogicalSize, Manager, RunEvent, Size, WebviewWindow};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -311,6 +311,32 @@ pub fn warm_runtime() -> Result<(), String> {
     Ok(())
 }
 
+fn fit_window_to_work_area(window: &WebviewWindow) -> Result<(), String> {
+    let monitor = window
+        .current_monitor()
+        .map_err(|error| format!("monitor lookup failed: {error}"))?
+        .ok_or_else(|| "no monitor for main window".to_string())?;
+    let work = monitor.work_area();
+    let scale = monitor.scale_factor();
+    let max_w = ((work.size.width as f64) / scale).floor() as u32;
+    let max_h = ((work.size.height as f64) / scale).floor() as u32;
+    let margin = 16u32;
+    let target_w = 1440u32.min(max_w.saturating_sub(margin));
+    let target_h = 900u32.min(max_h.saturating_sub(margin));
+    let width = target_w.max(960);
+    let height = target_h.max(600);
+    window
+        .set_size(Size::Logical(LogicalSize::new(width, height)))
+        .map_err(|error| format!("set_size failed: {error}"))?;
+    window
+        .center()
+        .map_err(|error| format!("center failed: {error}"))?;
+    startup_log(&format!(
+        "window sized to {width}x{height} (work area {max_w}x{max_h})"
+    ));
+    Ok(())
+}
+
 fn show_app(window: &WebviewWindow, app_port: u16) -> Result<(), String> {
     let url = format!("http://127.0.0.1:{app_port}");
     window
@@ -392,6 +418,9 @@ pub fn run() {
             let window = app
                 .get_webview_window("main")
                 .ok_or("main window not found")?;
+            if let Err(error) = fit_window_to_work_area(&window) {
+                startup_log(&format!("fit window skipped: {error}"));
+            }
             boot_window(app.handle().clone(), window);
             Ok(())
         })

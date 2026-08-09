@@ -25,12 +25,21 @@
         max-width: 420px;
         width: 100%;
       }
+      .logo-wrap {
+        padding: 10px 16px;
+        border-radius: 18px;
+        background: #ffffff;
+        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+        overflow: hidden;
+      }
       .logo {
-        width: min(320px, 80vw);
+        display: block;
+        width: min(280px, 76vw);
         height: auto;
-        max-height: 120px;
+        max-height: 96px;
         object-fit: contain;
         object-position: center;
+        border-radius: 12px;
       }
       .spinner {
         width: 28px;
@@ -59,7 +68,9 @@
   </head>
   <body>
     <div class="panel">
-      <img class="logo" src="z3d-logo.jpg" alt="Z3D" width="320" height="120" />
+      <div class="logo-wrap">
+        <img class="logo" src="z3d-logo.jpg" alt="Z3D" width="280" height="96" />
+      </div>
       <div class="spinner" aria-hidden="true"></div>
       <div class="title">正在启动 Z3D…</div>
       <div class="hint">正在准备编辑器，请稍候</div>
