@@ -28,7 +28,8 @@ function Invoke-TscBuild([string]$packageDir, [switch]$Optional) {
 
 Invoke-TscBuild 'packages\core'
 Invoke-TscBuild 'packages\viewer'
-Invoke-TscBuild 'packages\nodes' -Optional
+# Skip nodes tsc on the npm path: R3F JSX types flood the log, and Next compiles it.
+Write-Host '==> skip tsc --build packages\nodes (Next compiles it)' -ForegroundColor DarkGray
 Invoke-TscBuild 'packages\mcp'
 
 Write-Host '==> next build (apps/editor, desktop env)' -ForegroundColor Cyan
