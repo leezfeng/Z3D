@@ -139,15 +139,15 @@ export const enMessages = {
   about: {
     home: 'Home',
     title: 'About',
-    heading: 'Z3D',
+    heading: 'Auto3D',
     tagline: '3D scene and architecture editor',
     versionLabel: 'Version',
     version: '0.1.0',
     licenseLabel: 'License',
     license: 'MIT',
-    body: 'Z3D is built on an open-source editor for creating, editing, and exporting 3D architectural scenes.',
+    body: 'Auto3D is built on an open-source editor for creating, editing, and exporting 3D architectural scenes.',
     backToEditor: 'Back to editor',
-    openAbout: 'About Z3D',
+    openAbout: 'About Auto3D',
   },
 } as const
 

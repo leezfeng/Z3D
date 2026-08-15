@@ -27,11 +27,11 @@ function AboutBody() {
       <main className="container mx-auto flex max-w-2xl flex-col items-center gap-8 px-6 py-12 text-center">
         <div className="flex w-full max-w-lg items-center justify-center">
           <Image
-            alt="Z3D"
-            className="h-auto max-h-32 w-full object-contain"
+            alt="Auto3D"
+            className="h-auto max-h-32 w-full rounded-2xl object-contain"
             height={128}
             priority
-            src="/image/Z3D-logo.jpg"
+            src="/image/logo.png"
             width={480}
           />
         </div>

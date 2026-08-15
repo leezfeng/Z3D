@@ -23,10 +23,10 @@ const barlow = Barlow({
 })
 
 export const metadata: Metadata = {
-  title: 'Z3D',
-  description: 'Z3D 三维场景编辑器',
+  title: 'Auto3D',
+  description: 'Auto3D 三维场景编辑器',
   icons: {
-    icon: [{ url: '/image/Z3D-logo.jpg', type: 'image/jpeg' }],
+    icon: [{ url: '/icon.png', type: 'image/png' }],
   },
 }
 

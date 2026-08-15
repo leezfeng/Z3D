@@ -38,12 +38,12 @@ fn pascal_data_dir() -> PathBuf {
     #[cfg(windows)]
     {
         let appdata = std::env::var("APPDATA").unwrap_or_else(|_| ".".into());
-        return PathBuf::from(appdata).join("Z3D").join("data");
+        return PathBuf::from(appdata).join("Auto3D").join("data");
     }
     #[cfg(not(windows))]
     {
         let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-        PathBuf::from(home).join(".z3d").join("data")
+        PathBuf::from(home).join(".auto3d").join("data")
     }
 }
 
@@ -369,7 +369,7 @@ h1{{font-size:20px;margin:0 0 12px}}
 p{{color:#fca5a5;margin:0 0 12px;word-break:break-word}}
 small{{color:#9ca3af}}
 </style></head>
-<body><div class="panel"><h1>Z3D 启动失败</h1><p>{escaped}</p>
+<body><div class="panel"><h1>Auto3D 启动失败</h1><p>{escaped}</p>
 <small>日志：{log_display}</small></div></body></html>"#
     );
 
@@ -403,7 +403,7 @@ fn boot_window(handle: AppHandle, window: WebviewWindow) {
 
         if let Err(error) = result {
             startup_log(&format!("boot failed: {error}"));
-            eprintln!("[z3d] backend startup failed: {error}");
+            eprintln!("[auto3d] backend startup failed: {error}");
             show_startup_error(&window_for_boot, &error);
         }
     });

@@ -1,4 +1,4 @@
-# Run Z3D in Tauri dev mode (requires Rust + Tauri CLI).
+# Run Auto3D in Tauri dev mode (requires Rust + Tauri CLI).
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-tauri-dev.ps1
 
 $ErrorActionPreference = 'Stop'

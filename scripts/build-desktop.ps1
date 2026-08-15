@@ -10,9 +10,9 @@ if (Test-Path $cargoBin) {
   $env:Path = "$cargoBin;$env:Path"
 }
 
-Write-Host '==> Z3D desktop installer build' -ForegroundColor Cyan
+Write-Host '==> Auto3D desktop installer build' -ForegroundColor Cyan
 
-Write-Host '==> Generating Z3D icons...' -ForegroundColor Cyan
+Write-Host '==> Generating Auto3D icons...' -ForegroundColor Cyan
 if (Get-Command npm -ErrorAction SilentlyContinue) {
   npm run icons:z3d
   if ($LASTEXITCODE -ne 0) { throw 'icons:z3d failed' }

@@ -1,16 +1,16 @@
 [package]
-name = "z3d"
+name = "auto3d"
 version = "0.1.0"
-description = "Z3D Windows desktop editor"
-authors = ["Z3D"]
+description = "Auto3D Windows desktop editor"
+authors = ["Auto3D"]
 edition = "2021"
 
 [lib]
-name = "z3d_lib"
+name = "auto3d_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [[bin]]
-name = "z3d"
+name = "auto3d"
 path = "src/main.rs"
 
 [build-dependencies]

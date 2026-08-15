@@ -418,7 +418,7 @@ copy .env.desktop.example .env.desktop
 | `npm run mirror:assets` | 镜像本地物品/材质/Basis 资源到 `resources/assets` |
 | `npm run desktop:build:app` | 仅构建 Next standalone（浏览器验收用） |
 | `npm run desktop:run` | 本地生产模式启动（浏览器打开，默认 `http://127.0.0.1:8303`） |
-| `npm run desktop:build` | **打 NSIS 安装包** → `Z3D_0.1.0_x64-setup.exe` |
+| `npm run desktop:build` | **打 NSIS 安装包** → `Auto3D_0.1.0_x64-setup.exe` |
 | `npm run desktop:stage` | 仅组装 `src-tauri/resources`（不编译 Rust） |
 | `npm run desktop:dev` | Tauri 开发调试（需 Rust） |
 | `npm run desktop:benchmark` | 生产模式刷盘采样（AE2） |
@@ -435,10 +435,10 @@ npm run desktop:build
 产物路径：
 
 ```text
-src-tauri/target/release/bundle/nsis/Z3D_0.1.0_x64-setup.exe
+src-tauri/target/release/bundle/nsis/Auto3D_0.1.0_x64-setup.exe
 ```
 
-终端用户安装该 `.exe` 即可，**不需要** Rust / Node / 源码。分发请给安装包，不要只拷 `z3d.exe`。
+终端用户安装该 `.exe` 即可，**不需要** Rust / Node / 源码。分发请给安装包，不要只拷 `auto3d.exe`。
 
 ### 生产构建（Web / 包）
 

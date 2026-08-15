@@ -25,7 +25,7 @@ function Ensure-TauriIcons {
     return
   }
 
-  Write-Host '==> Generating Z3D Tauri icons (npm run icons:z3d)...' -ForegroundColor Cyan
+  Write-Host '==> Generating Auto3D Tauri icons (npm run icons:z3d)...' -ForegroundColor Cyan
   if (Get-Command npm -ErrorAction SilentlyContinue) {
     npm run icons:z3d
     if ((Test-Path (Join-Path $iconsDir 'icon.ico')) -and (Test-Path (Join-Path $iconsDir '32x32.png'))) {

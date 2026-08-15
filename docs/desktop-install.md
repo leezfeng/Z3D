@@ -1,4 +1,4 @@
-# Z3D Windows 桌面版
+# Auto3D Windows 桌面版
 
 ## 前置条件
 
@@ -27,7 +27,7 @@ copy .env.desktop.example .env.desktop
 - `NEXT_PUBLIC_ASSETS_CDN_URL=`（空）— 同源加载 `/items`、`/basis`（不要再指向 `:3920`）
 - `NEXT_PUBLIC_DESKTOP_CATALOG=1` — 使用离线物品目录
 
-桌面版运行时，SQLite 数据目录为 `%APPDATA%\Z3D\data\pascal.db`（由 Tauri 壳自动设置 `PASCAL_DATA_DIR`）。
+桌面版运行时，SQLite 数据目录为 `%APPDATA%\Auto3D\data\pascal.db`（由 Tauri 壳自动设置 `PASCAL_DATA_DIR`）。
 
 ## M1 构建与运行（浏览器验收）
 
@@ -56,7 +56,7 @@ npm run desktop:build
 产物路径：
 
 ```
-src-tauri/target/release/bundle/nsis/Z3D_0.1.0_x64-setup.exe
+src-tauri/target/release/bundle/nsis/Auto3D_0.1.0_x64-setup.exe
 ```
 
 ### 开发调试（Tauri 壳）
@@ -69,23 +69,23 @@ npm run desktop:dev
 
 ### 启动耗时说明
 
-安装程序会在**安装结束时自动预加载**一次运行时（`z3d.exe --warmup`），把 Node 与 Next 模块读入系统缓存。正常情况下，安装完成后**第一次双击打开**应明显快于未预热的冷启动。
+安装程序会在**安装结束时自动预加载**一次运行时（`auto3d.exe --warmup`），把 Node 与 Next 模块读入系统缓存。正常情况下，安装完成后**第一次双击打开**应明显快于未预热的冷启动。
 
 ### Windows Defender 排除项
 
-请排除 **安装目录**（例如 `C:\Program Files\Z3D` 或 `C:\Users\你\AppData\Local\Programs\Z3D`），**不是**源码目录 `D:\zhaofeng\workspace\Z3D`。
+请排除 **安装目录**（例如 `C:\Program Files\Auto3D` 或 `C:\Users\你\AppData\Local\Programs\Auto3D`），**不是**源码目录 `D:\zhaofeng\workspace\Z3D`。
 
 若启动失败，请查看日志：
 
 ```
-%APPDATA%\Z3D\logs\startup.log
-%APPDATA%\Z3D\logs\node-server.log
+%APPDATA%\Auto3D\logs\startup.log
+%APPDATA%\Auto3D\logs\node-server.log
 ```
 
 已做的优化：
 
 - 仅 **一个** Node 进程（UI + 本地资源同源）
-- `NODE_COMPILE_CACHE` 持久化到 `%APPDATA%\Z3D\node-compile-cache`（第二次及以后更快）
+- `NODE_COMPILE_CACHE` 持久化到 `%APPDATA%\Auto3D\node-compile-cache`（第二次及以后更快）
 - `/api/health` 就绪即跳转（30ms 轮询）
 
 ### 仅 stage 资源（不编译 Rust）
@@ -103,7 +103,7 @@ npm run desktop:stage
 
 ## 刷盘验收（AE2）
 
-1. 在一个终端运行 `npm run desktop:run`（M1）或安装后启动 `Z3D.exe`（M2）
+1. 在一个终端运行 `npm run desktop:run`（M1）或安装后启动 `Auto3D.exe`（M2）
 2. 启动后 **不要保存场景**，仅浏览 UI
 3. 另一个终端：
 
@@ -115,28 +115,28 @@ npm run desktop:benchmark
 
 ## 断网验收（AE1）
 
-1. 安装并启动 `Z3D.exe`（或 M1 下 `desktop:run`）
+1. 安装并启动 `Auto3D.exe`（或 M1 下 `desktop:run`）
 2. 断开网络
 3. 从物品栏放置 Cactus / Sofa 等本地 catalog 物品
 4. 保存场景并重启应用 — 应仍可加载
 
 ## 无登录验收（AE3）
 
-全新安装后，主界面不应出现登录/注册入口。场景数据仅存本机 `%APPDATA%\Z3D\data\`。
+全新安装后，主界面不应出现登录/注册入口。场景数据仅存本机 `%APPDATA%\Auto3D\data\`。
 
 ## 卸载
 
-1. Windows「设置 → 应用 → 已安装的应用」中卸载 **Z3D**
-2. 如需清除本地场景数据，手动删除 `%APPDATA%\Z3D\`
+1. Windows「设置 → 应用 → 已安装的应用」中卸载 **Auto3D**
+2. 如需清除本地场景数据，手动删除 `%APPDATA%\Auto3D\`
 
 ## 与 dev 模式的区别
 
-| | `bun dev` | `desktop:run` / `Z3D.exe` |
+| | `bun dev` | `desktop:run` / `Auto3D.exe` |
 |---|---|---|
 | 编译 | 持续 watch 写 `.next` | 构建一次 |
 | 物品 | Supabase CDN | 本地 `/items` |
 | KTX2 | jsDelivr | 本地 `/basis` |
-| 数据目录 | `~/.pascal` | `%APPDATA%\Z3D\data` |
+| 数据目录 | `~/.pascal` | `%APPDATA%\Auto3D\data` |
 
 **终端用户不应使用 `bun dev`。**
 

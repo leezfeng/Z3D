@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Z3D",
+  "productName": "Auto3D",
   "version": "0.1.0",
-  "identifier": "com.z3d.editor",
+  "identifier": "com.auto3d.editor",
   "build": {
     "beforeDevCommand": "",
     "beforeBuildCommand": "",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Z3D",
+        "title": "Auto3D",
         "width": 1440,
         "height": 900,
         "resizable": true,

@@ -1,4 +1,4 @@
-# Z3D Tauri shell
+# Auto3D Tauri shell
 
 Windows desktop wrapper around the Next.js standalone editor.
 
