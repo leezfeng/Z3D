@@ -1,15 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
 import { cn } from '../../lib/utils'
-
-const LOADERS = [
-  'pascal-loader-1',
-  'pascal-loader-2',
-  'pascal-loader-3',
-  'pascal-loader-4',
-  'pascal-loader-5',
-]
 
 interface SceneLoaderProps {
   className?: string
@@ -17,22 +8,29 @@ interface SceneLoaderProps {
 }
 
 export function SceneLoader({ className, fullScreen = false }: SceneLoaderProps) {
-  const [loaderClass, setLoaderClass] = useState(LOADERS[0]!)
-
-  useEffect(() => {
-    // Pick a random loader on mount
-    setLoaderClass(LOADERS[Math.floor(Math.random() * LOADERS.length)] ?? LOADERS[0]!)
-  }, [])
-
   return (
     <div
       className={cn(
-        'z-100 flex items-center justify-center bg-background/80 backdrop-blur-md transition-opacity duration-300',
+        'z-100 flex items-center justify-center bg-[#0b0f17] transition-opacity duration-300',
         fullScreen ? 'fixed inset-0' : 'absolute inset-0',
         className,
       )}
     >
-      <div className={cn(loaderClass, 'text-foreground opacity-80')} />
+      <div className="flex flex-col items-center gap-5 px-6 text-center">
+        <img
+          alt="Auto3D"
+          className="h-auto max-h-24 w-[min(280px,76vw)] object-contain"
+          height={96}
+          src="/image/logo.png"
+          width={280}
+        />
+        <div
+          aria-hidden="true"
+          className="h-7 w-7 animate-spin rounded-full border-[3px] border-white/15 border-t-blue-500"
+        />
+        <div className="font-medium text-lg text-zinc-100">正在启动 Auto3D…</div>
+        <div className="max-w-80 text-sm text-zinc-400">正在准备编辑器，请稍候</div>
+      </div>
     </div>
   )
 }

@@ -1405,7 +1405,7 @@ export default function Editor({
         <FloorplanModeCoordinator />
         {showLoader && (
           <div className="fixed inset-0 z-60">
-            <SceneLoader className="bg-background" />
+            <SceneLoader />
           </div>
         )}
 
@@ -1483,7 +1483,7 @@ export default function Editor({
       <FloorplanModeCoordinator />
       {showLoader && (
         <div className="fixed inset-0 z-60">
-          <SceneLoader className="bg-background" />
+          <SceneLoader />
         </div>
       )}
 
